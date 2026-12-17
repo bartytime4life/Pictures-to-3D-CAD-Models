@@ -899,6 +899,7 @@ export default function LibraryStudio() {
             <a
               className={`outlined-button${summary?.photos ? '' : ' disabled'}`}
               href="/api/library/export?format=csv"
+              aria-describedby={summary?.photos ? 'library-export-note' : undefined}
               download
               aria-disabled={!summary?.photos}
               onClick={(event) => !summary?.photos && event.preventDefault()}
@@ -907,6 +908,13 @@ export default function LibraryStudio() {
             </a>
           </div>
         </section>
+
+        {!!summary?.photos && (
+          <p className="library-hint" id="library-export-note">
+            CSV and JSON exports include file names, folder paths, capture dates and camera details.
+            Review them before sharing.
+          </p>
+        )}
 
         {(running || uploading) && (
           <section className="library-crunch" role="status" aria-live="polite" data-testid="crunch">
@@ -1488,7 +1496,12 @@ export default function LibraryStudio() {
                   data in photos is never read.
                 </p>
                 <div className="library-storage-actions">
-                  <a className="text-button" href="/api/library/export?format=json" download>
+                  <a
+                    className="text-button"
+                    href="/api/library/export?format=json"
+                    aria-describedby="library-export-note"
+                    download
+                  >
                     <DownloadSimple size={18} aria-hidden /> Export JSON
                   </a>
                   <button

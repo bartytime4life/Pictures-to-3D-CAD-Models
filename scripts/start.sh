@@ -20,4 +20,4 @@ else
   echo "The app will listen on $PICAD_START_HOST:$PICAD_START_PORT. Use this host's supported browser or port forwarding."
 fi
 echo 'Keep this terminal open. Press Ctrl+C to stop the app.'
-exec .venv/bin/python -m uvicorn backend.app:app --host "${PICAD_HOST:-127.0.0.1}" --port "${PICAD_PORT:-8000}"
+exec .venv/bin/python -m uvicorn backend.app:app --no-access-log --host "${PICAD_HOST:-127.0.0.1}" --port "${PICAD_PORT:-8000}"

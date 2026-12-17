@@ -2,7 +2,7 @@
 
 Candidate branch `codex/minimum-fit-splits`, based on `main` at `48e17d2`.
 Work used an isolated checkout at
-`/home/bartytime/.codex/worktrees/picad-split-plans`. The original checkout
+`/workspace/picad-split-plans`. The original checkout
 and the previously running merged-workbench preview were preserved.
 
 ## What was checked

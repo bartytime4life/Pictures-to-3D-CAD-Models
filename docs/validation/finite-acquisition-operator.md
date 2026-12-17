@@ -7,7 +7,8 @@ The moment-matched comparator is incompatible with the one-level criterion in
 This is a forward-model result on new synthetic scenes, with no fitted geometry.
 
 The evidence is historical and source-bound. Its 87-file recorded-source
-snapshot preserves the experiment's runtime/input bytes. The publication base
+snapshot includes six files updated for [path privacy](../../studies/fixtures/finite-acquisition-operator-v1/README.md#published-copies).
+The digests below refer to the published copies. The publication base
 is main `68a67e766956ac41a3b73ae73d4ac553ef47db26`, including newer soft-shadow
 changes that this experiment does not retest. The current production backend
 is preserved; portable saved-data review reads the recorded source as data.
@@ -68,8 +69,8 @@ creating a scene directory or entering its numerical stages. All 32
 production Keys and all four independent Gaussian rectangle controls had
 already passed; their four API calls covered 24 queries.
 
-The immutable first report decodes to 492,192 bytes, SHA-256
-`c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0`.
+The public copy of the first report decodes to 490,080 bytes, SHA-256
+`f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e`.
 Its [archive](../../studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/manifest.json)
 includes the original helper, source bindings, logs and bootstrap-only patch.
 The driver and failed report were not overwritten.
@@ -91,8 +92,8 @@ execute for the new scenes. No Gaussian control is rerun.
 The continuation at local source
 `0714aadf04f6af2130bfe5af70d9dafbbe4677a7` **exited 0**, with its recorded
 numerical protocol flag true. All 16 captures, 32 records, 128 cells and 64 new
-main API calls are retained. Its raw report is 14,242,714 bytes, SHA-256
-`15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078`.
+main API calls are retained. Its public raw report is 14,242,692 bytes, SHA-256
+`42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2`.
 
 | API work lane | Calls | Queries | Evaluations | Panels |
 | --- | ---: | ---: | ---: | ---: |
@@ -153,12 +154,12 @@ No result, failure, array, prediction or work count is removed.
 
 The [normalized artifact](../../studies/results/finite-acquisition-operator-v1-normalized.json.gz)
 has decoded SHA-256
-`90a7d6db7f9555c3f06c22b269897e72b50a4f9453eb5f1952acc3e5b9631f6b`.
+`d2bf279dedc0f5fcd5f97995b63e4666dfae1a386ee1d0b790ccd14ae4219535`.
 It explicitly records `raw_scalar_serialization_passed=false` and renames the
 old flag to `execution_declared_protocol_passed`, rather than promoting the
 conversion into a new protocol pass. The
 [raw artifact](../../studies/results/finite-acquisition-operator-v1-raw.json.gz)
-remains byte-bound and unchanged.
+retains the original scalar markers and has its own verified hash.
 
 The operational allowances and threshold arithmetic used binary32. Independent
 saved-data recomputation verifies those operations and also evaluates the

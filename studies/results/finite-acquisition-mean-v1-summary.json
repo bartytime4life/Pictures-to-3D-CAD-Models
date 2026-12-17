@@ -1542,13 +1542,13 @@
       "stored_bytes": 25068
     },
     {
-      "decoded_bytes": 697065,
-      "decoded_sha256": "d3ef43d55f03d9a307905b4665c6641362713e0cd64afd1d8487f2e7037f272e",
+      "decoded_bytes": 679953,
+      "decoded_sha256": "36cb9f0fd341e370f538da601502e83e236cce781d249d4ea6e9098ecaf74aa4",
       "encoding": "gzip",
       "kind": "review_receipt_or_tool",
       "path": "studies/fixtures/finite-acquisition-mean-v1/review/artifact-first.json.gz",
-      "sha256": "1c2607f1c4dab7fb1ec929b05c269a06cb6bb96c5dad9f778584fa91dd1743f2",
-      "stored_bytes": 56187
+      "sha256": "7e2bdda00280b731963ab8b2b5283487399710517873dcebf4387e49c05afd3d",
+      "stored_bytes": 56105
     },
     {
       "decoded_bytes": 14532,
@@ -1686,13 +1686,13 @@
       "stored_bytes": 6780
     },
     {
-      "decoded_bytes": 695048,
-      "decoded_sha256": "2b02844391681ad7a4aa680ca5ce24a3b9aa3ccb2426deff4874fe51ce6c66c1",
+      "decoded_bytes": 678308,
+      "decoded_sha256": "e32fea5fea681564515c7bd223cfb36a612275c6c7afa5f73d662c41ae39d5ae",
       "encoding": "gzip",
       "kind": "review_receipt_or_tool",
       "path": "studies/fixtures/finite-acquisition-mean-v1/review/portable-artifact.json.gz",
-      "sha256": "9b262285c44fed002a7f828bb4a180476f007cb91e32827fa561a9c204e050d5",
-      "stored_bytes": 55614
+      "sha256": "aff77d9d6d1433a3ece7abffea047ca3def3056d9629eec82496c226f229f14d",
+      "stored_bytes": 55532
     },
     {
       "decoded_bytes": 6860,
@@ -1741,13 +1741,13 @@
       "stored_bytes": 268319
     },
     {
-      "decoded_bytes": 17634,
-      "decoded_sha256": "b12c0b7f832047b9f19f03f5608f61c098a5db70205873dbd4d1531da401e61e",
+      "decoded_bytes": 17976,
+      "decoded_sha256": "512dab4f6ba7b8e8f57aaa2a674ef474fe86adbefd2f446eb2944a36b06ea6ff",
       "encoding": "identity",
       "kind": "current_source_or_plan",
       "path": "studies/verification/finite-acquisition-mean-artifact-audit-v1.py",
-      "sha256": "b12c0b7f832047b9f19f03f5608f61c098a5db70205873dbd4d1531da401e61e",
-      "stored_bytes": 17634
+      "sha256": "512dab4f6ba7b8e8f57aaa2a674ef474fe86adbefd2f446eb2944a36b06ea6ff",
+      "stored_bytes": 17976
     },
     {
       "decoded_bytes": 15679,

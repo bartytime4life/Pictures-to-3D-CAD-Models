@@ -22,7 +22,7 @@
   "error": {
     "type": "KeyError",
     "message": "'git_blob_sha1'",
-    "traceback": "Traceback (most recent call last):\n  File \"/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/restoration-math-audit/audit-v2.py\", line 1154, in main\n    audit(args.root, args.report)\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/restoration-math-audit/audit-v2.py\", line 1003, in audit\n    record[\"git_blob_sha1\"],\n    ~~~~~~^^^^^^^^^^^^^^^^^\nKeyError: 'git_blob_sha1'\n"
+    "traceback": "Traceback (most recent call last):\n  File \"/workspace/acquisition-recovery/.local/verification/restoration-math-audit/audit-v2.py\", line 1154, in main\n    audit(args.root, args.report)\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/acquisition-recovery/.local/verification/restoration-math-audit/audit-v2.py\", line 1003, in audit\n    record[\"git_blob_sha1\"],\n    ~~~~~~^^^^^^^^^^^^^^^^^\nKeyError: 'git_blob_sha1'\n"
   },
   "statistics": {},
   "prior_attempt": {

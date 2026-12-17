@@ -545,20 +545,20 @@
     },
     {
       "path": "studies/fixtures/finite-affine-batch-v1/python-regression-v1.xml.gz",
-      "bytes": 17668,
-      "sha256": "6c962176c42134199f0275f16ea4bfa99b765166a6ab055f34f1abb0e2046130",
+      "bytes": 17669,
+      "sha256": "8211ebb34e0ff8a42a11c0fa2e44b79d7fd4433193c572facedc442e3b690abf",
       "encoding": "gzip",
-      "decoded_bytes": 131516,
-      "decoded_sha256": "c61918d008c729cd1efef0e72666111c396ac63494263d085ec4d9c1efa4ae3e",
+      "decoded_bytes": 131520,
+      "decoded_sha256": "bc94e9ef5318870adef6d6ede96254b0f07f7839399674f68dea116ee33231b3",
       "original_local_path": ".local/verification/finite-affine-python.xml"
     },
     {
       "path": "studies/fixtures/finite-affine-batch-v1/python-regression-binding-v1.json",
-      "bytes": 69118,
-      "sha256": "928848d222286b7638c0f7e11022e20376b0c2182ad2a45e93a6af0871811640",
+      "bytes": 69122,
+      "sha256": "1e808feb55014d87cfca91de0af024393e9b553b83a0a8ed8789c77ad252fbad",
       "encoding": "identity",
-      "decoded_bytes": 69118,
-      "decoded_sha256": "928848d222286b7638c0f7e11022e20376b0c2182ad2a45e93a6af0871811640",
+      "decoded_bytes": 69122,
+      "decoded_sha256": "1e808feb55014d87cfca91de0af024393e9b553b83a0a8ed8789c77ad252fbad",
       "original_local_path": ".local/verification/finite-affine-python-binding.json"
     },
     {

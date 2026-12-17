@@ -53,7 +53,7 @@ Edit `assets/data/routes.json`. The JavaScript (`CadCalc.recommendRoute`) and Py
 3. Run `make links` and review any `blocked` or `broken` URLs. Record real changes in `RESEARCH-NOTES.md`.
 4. Run `make release`.
 5. Update `VERIFICATION.md` from `verification.json`. `make verify` refuses to finish while the two disagree.
-6. Run `make dist-check`, then from the repository root `sha256sum -c reference-library/SHA256SUMS`. Attach `dist/*.zip` to a GitHub release if you publish one.
+6. After any documentation edits, rebuild with `make dist`. Run `make dist-check`, then from the repository root run `sha256sum -c reference-library/SHA256SUMS`. If you publish a GitHub release, attach only the archive path reported by the successful `make dist-check`.
 
 ## Style
 

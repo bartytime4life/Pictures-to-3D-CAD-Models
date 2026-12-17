@@ -153,7 +153,9 @@ test('photos are added, measured, checked for copies and opened in the workbench
 
   // The catalogue downloads as CSV with one row per photo.
   const event = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Export CSV' }).click();
+  const exportCsv = page.getByRole('link', { name: 'Export CSV' });
+  await expect(exportCsv).toHaveAccessibleDescription(/folder paths.*before sharing/);
+  await exportCsv.click();
   const csv = await (await event).createReadStream();
   let text = '';
   for await (const chunk of csv) text += chunk;
