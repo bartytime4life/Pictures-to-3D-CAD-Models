@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-SOURCE = Path('/home/bartytime/.codex/worktrees/picad-directional-free-arc')
+SOURCE = Path('/workspace/picad-directional-free-arc')
 sys.path.insert(0, str(SOURCE))
 import cv2
 import numpy as np

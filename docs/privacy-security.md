@@ -77,9 +77,21 @@ Before hosting it as a shared public service, implement and test authentication,
 
 ## Logs and sensitive parts
 
+The supplied start and development scripts turn off Uvicorn access logs. Request URLs can include photo search terms and temporary model identifiers. A reverse proxy, external launcher or browser may still keep its own records. The workbench asks browsers not to cache library previews or originals. Downloaded copies remain on disk.
+
+Photo library CSV and JSON exports include file names, folder paths, capture dates, camera details and file hashes. Review those fields before sharing an export.
+
 Do not place image contents, CAD payloads, credentials, or raw environment dumps in support reports. A useful report normally needs the operation, error text, relevant software version, and a non-sensitive reproduction image.
 
 The app does not require third-party API keys for conversion. If future integrations add credentials, store them through the hosting environment's supported secret mechanism rather than embedding them in a project recipe or frontend bundle.
+
+## Before publishing files
+
+Keep local photos, credentials, logs and customer builds out of Git. Inspect the staged diff locally and run `python3 scripts/check_repository_privacy.py` before committing. The check reads the Git index, including ZIP and gzip content, and reports blob IDs and categories. Match IDs locally with `git ls-files -s`. It checks common private filenames, home paths, recorded hostnames, contact addresses and private key headers. Review screenshots and metadata separately and keep GitHub secret scanning and push protection enabled.
+
+Git records author and committer addresses separately from the file contents. To keep your address private, use the no-reply address provided by [GitHub email settings](https://github.com/settings/emails) in this checkout. Set it with `git config --local user.email "<your GitHub no-reply address>"` and check your author identity locally before committing. This affects future commits from that checkout. Earlier commits, forks and downloads can retain old data.
+
+The reference-library ZIP uses [a reviewed file list](../reference-library/DIST-FILES.txt). Check the contents of listed files before distribution. The [study redaction record](../studies/path-redactions.json) links historical and public file hashes. Published study copies use `/workspace/` for workstation paths. Historical execution logs retain the original run hashes. Use each study's current archive index to verify published bytes.
 
 ## Local slicer handoff
 

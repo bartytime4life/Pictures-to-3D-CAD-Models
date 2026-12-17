@@ -643,6 +643,7 @@ def test_http_workflow_from_upload_to_export(client, lib, monkeypatch):
     preview = client.get(f"/api/library/photos/{red['id']}/preview")
     assert preview.headers["content-type"] == "image/jpeg" and preview.headers["x-content-type-options"] == "nosniff"
     original = client.get(f"/api/library/photos/{red['id']}/original")
+    assert preview.headers["cache-control"] == original.headers["cache-control"] == "private, no-store"
     assert original.content == photos.encoded(photos.scene("red", 0)) and "attachment" in original.headers["content-disposition"]
     similar = client.get(f"/api/library/photos/{red['id']}/similar").json()
     assert similar["photos"][0]["name"] == "red-1.png"

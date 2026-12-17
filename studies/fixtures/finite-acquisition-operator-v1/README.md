@@ -27,6 +27,16 @@ This failure remains in the archive. The separate normalizer reconstructs the
 represented 288 binary32 numbers and 32 booleans without new scientific calls
 or new qualification. Independent checks find no change in the 128 categories.
 
+## Published copies
+
+The [redaction record](../../path-redactions.json) lists the original and
+published checksums. Private workstation paths were replaced with portable
+paths in logs and reports. In the ZIP, one historical probe and four compressed
+records changed along with their manifest. The auditor checks both the six
+original source bindings and the six published file hashes. Reused controls
+retain the hash of their original run. The normalized report refers to the
+public raw report. All numerical arrays and recorded outcomes are unchanged.
+
 ## Verify and reconstruct saved data
 
 Run this block from the repository root with the existing project environment.
@@ -104,7 +114,7 @@ python3 - <<'PY'
 from pathlib import Path
 import hashlib, json
 p = Path('.local/verification/acquisition-archive-review-v1/normalized.json')
-assert hashlib.sha256(p.read_bytes()).hexdigest() == '90a7d6db7f9555c3f06c22b269897e72b50a4f9453eb5f1952acc3e5b9631f6b'
+assert hashlib.sha256(p.read_bytes()).hexdigest() == 'd2bf279dedc0f5fcd5f97995b63e4666dfae1a386ee1d0b790ccd14ae4219535'
 r = json.loads(p.read_text())
 assert r['normalization']['changed_scalar_count'] == 320
 assert r['raw_scalar_serialization_passed'] is False
@@ -123,7 +133,7 @@ The source snapshot contains the exact union of the 72 driver and 19
 continuation bindings, with overlap removed. Its local source-freeze commit
 is `0714aadf04f6af2130bfe5af70d9dafbbe4677a7`; it is not a claim that the
 publication branch's backend has those bytes. The snapshot's manifest and the
-artifact auditor independently verify the recorded file hashes.
+artifact auditor independently verify the published file hashes.
 
 Historical `.py.txt.gz` files retain their original invocation paths and are
 evidence snapshots. The supported review commands above use repository-relative

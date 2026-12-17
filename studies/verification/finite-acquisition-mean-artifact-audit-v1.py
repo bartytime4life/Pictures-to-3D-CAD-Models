@@ -118,7 +118,15 @@ def main():
     index_path = root / "studies/results/finite-acquisition-operator-v1-summary.json"
     index_bytes = read(index_path)
     index = strict(index_bytes)
-    check("archive-index-binding", sha(index_bytes) == report["archive_index_sha256"])
+    # The original run binds the historical index. Check that exact binding
+    # and the exact public index, then verify all 123 public artifacts below.
+    check(
+        "archive-index-binding",
+        report["archive_index_sha256"]
+        == "19b338bdd96bc95caf8e3b31c6c43980140e65f736e7ef38004508179d6521f8"
+        and sha(index_bytes)
+        == "aa1b6d644a2cc07e5e1479afaad3a4f4926f2dcf0f61e757d39493047d88ddd0",
+    )
     check("legacy123-count", len(index["artifacts"]) == report["artifacts_verified"] == 123)
     for artifact in index["artifacts"]:
         data = read(root / artifact["path"])

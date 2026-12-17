@@ -123,6 +123,18 @@ Folder export uses the browser's [directory picker](https://developer.mozilla.or
 
 `scripts/check-photos.mjs` runs in fresh, isolated browser contexts with generated images and writes `tmp/qa/photo-check.json`. It honours `CAD_REFERENCE_BROWSER_TRANSPORT` like the main check, through the same loopback server (`scripts/lib/serve.mjs`). Because browser storage is per origin, a pass over HTTP does not establish that a particular browser saves photos for a `file://` page.
 
+## Reviewing release contents
+
+`make dist` packages only the files in [DIST-FILES.txt](DIST-FILES.txt), including when
+you build from an extracted ZIP without Git. When you add, rename or remove a public
+file, review its contents for personal data and update this list by hand. Use one
+relative path per line in sorted order, with forward slashes and no wildcards.
+Missing inputs and symbolic links stop the build.
+
+Run `make dist` and `make dist-check` before sharing the ZIP. Review changes to
+listed files too. The inventory controls filenames and cannot remove personal
+information from an edited example.
+
 ## Reproducibility
 
 - The PDF uses ReportLab's invariant mode, so unchanged sources rebuild byte for byte. The trade-off is that its internal creation date reads 2000-01-01. The date that matters is printed on every page.

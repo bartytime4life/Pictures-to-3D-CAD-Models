@@ -4611,22 +4611,22 @@
   },
   "auxiliary_inputs": {
     "freeze": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-freeze.json",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-freeze.json",
       "sha256": "21d84e15b4c8aa745cc157d4787c19304782cf0788b9548cea81b65941ed37de",
       "bytes": 95585
     },
     "admission": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/studies/finite-acquisition-codecell-probe-controls-v2.json",
+      "path": "/workspace/acquisition-recovery/studies/finite-acquisition-codecell-probe-controls-v2.json",
       "sha256": "16f95c20724878ef48f9fb27e753700639ab97d0d9af7bcb9b2b7641435f1357",
       "bytes": 108639
     },
     "controls_receipt": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests-terminal-receipt.json",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests-terminal-receipt.json",
       "sha256": "853ea0c64228298adb2a0fdec08d1cfd3ce7a87175b34e7e53a3f9227d9da69c",
       "bytes": 4411
     },
     "controls_log": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests.log",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests.log",
       "sha256": "03f1734bec92dbdc1fa0d688ae3b03a4bd3de4a70ef34d9716185a98bfff4ddb",
       "bytes": 1703
     }
@@ -4634,22 +4634,22 @@
   "saved_fit_count": 17,
   "auxiliary_after": {
     "freeze": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-freeze.json",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-freeze.json",
       "sha256": "21d84e15b4c8aa745cc157d4787c19304782cf0788b9548cea81b65941ed37de",
       "bytes": 95585
     },
     "admission": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/studies/finite-acquisition-codecell-probe-controls-v2.json",
+      "path": "/workspace/acquisition-recovery/studies/finite-acquisition-codecell-probe-controls-v2.json",
       "sha256": "16f95c20724878ef48f9fb27e753700639ab97d0d9af7bcb9b2b7641435f1357",
       "bytes": 108639
     },
     "controls_receipt": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests-terminal-receipt.json",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests-terminal-receipt.json",
       "sha256": "853ea0c64228298adb2a0fdec08d1cfd3ce7a87175b34e7e53a3f9227d9da69c",
       "bytes": 4411
     },
     "controls_log": {
-      "path": "/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests.log",
+      "path": "/workspace/acquisition-recovery/.local/verification/finite-acquisition-codecell-probe-controls-v2-first-tests.log",
       "sha256": "03f1734bec92dbdc1fa0d688ae3b03a4bd3de4a70ef34d9716185a98bfff4ddb",
       "bytes": 1703
     }

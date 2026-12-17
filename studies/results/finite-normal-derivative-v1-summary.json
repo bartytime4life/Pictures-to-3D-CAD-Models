@@ -117,11 +117,11 @@
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/canonical-v1.stdout.log",
-      "bytes": 631,
-      "sha256": "074bc17e71acc8f6c662fcafbea8668cd92e47e6674e86e5c73753bb147620b6",
+      "bytes": 609,
+      "sha256": "4fef082f88ff8815d69d548e8289db897b46d2cd3becac187000833b3ac13eb8",
       "encoding": "identity",
-      "decoded_bytes": 631,
-      "decoded_sha256": "074bc17e71acc8f6c662fcafbea8668cd92e47e6674e86e5c73753bb147620b6"
+      "decoded_bytes": 609,
+      "decoded_sha256": "4fef082f88ff8815d69d548e8289db897b46d2cd3becac187000833b3ac13eb8"
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/determinant-posthoc-v1.json",
@@ -149,11 +149,11 @@
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/focused-tests-v1.xml",
-      "bytes": 14419,
-      "sha256": "66a0500c011b41263aecbd7bd74a509dbdf6ef1e5af21a1bb15aa3456b206cd8",
+      "bytes": 14423,
+      "sha256": "5bcb542257d0689471a65b1506f74c2af7b95a0c178091143dcc64b4367f62ff",
       "encoding": "identity",
-      "decoded_bytes": 14419,
-      "decoded_sha256": "66a0500c011b41263aecbd7bd74a509dbdf6ef1e5af21a1bb15aa3456b206cd8"
+      "decoded_bytes": 14423,
+      "decoded_sha256": "5bcb542257d0689471a65b1506f74c2af7b95a0c178091143dcc64b4367f62ff"
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/full-python-tests-v1.log",
@@ -165,11 +165,11 @@
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/full-python-tests-v1.xml",
-      "bytes": 145685,
-      "sha256": "7e1ceea4dcdfa4fafd55d84368801ea19fad8a124a3835dcb425744d843432f4",
+      "bytes": 145689,
+      "sha256": "431fe5014ae0d3da67e838675549ccb286ecb1c466a89f1266ab9368cec85542",
       "encoding": "identity",
-      "decoded_bytes": 145685,
-      "decoded_sha256": "7e1ceea4dcdfa4fafd55d84368801ea19fad8a124a3835dcb425744d843432f4"
+      "decoded_bytes": 145689,
+      "decoded_sha256": "431fe5014ae0d3da67e838675549ccb286ecb1c466a89f1266ab9368cec85542"
     },
     {
       "path": "studies/fixtures/finite-normal-derivative-v1/independent-audit-provenance-v1.py.txt",

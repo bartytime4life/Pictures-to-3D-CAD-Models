@@ -29,7 +29,7 @@ else
   echo "The interface will listen on ${PICAD_DEV_HOST}:4173. Use this host's supported browser or port forwarding."
 fi
 echo 'Keep this terminal open. Press Ctrl+C to stop both development services.'
-.venv/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000 --reload &
+.venv/bin/python -m uvicorn backend.app:app --no-access-log --host 127.0.0.1 --port 8000 --reload &
 PICAD_API_PID=$!
 ./node_modules/.bin/vite frontend --config frontend/vite.config.ts --host "${PICAD_DEV_HOST:-127.0.0.1}" --port 4173 --strictPort &
 PICAD_WEB_PID=$!

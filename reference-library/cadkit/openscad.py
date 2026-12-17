@@ -22,6 +22,7 @@ from . import __version__, calc, params, scad, stl
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "assets/data/openscad-models.json"
+COMMAND_NOTE = "Commands use standard tool names and paths relative to build.json. Temporary files are shown by their final names."
 
 
 def catalog():
@@ -167,6 +168,27 @@ def _preview(source, dest, executable):
     return command, log
 
 
+def _portable_command(command, output):
+    """Keep the actual render flags, but omit host paths and staging names."""
+    args = list(command)
+    flag = args.index("-o")
+    if flag > 1:  # Headless previews use xvfb-run -a.
+        args[0] = "xvfb-run"
+    args[flag-1] = "openscad"
+    args[flag+1] = output
+    args[-1] = "source.scad"
+    return args
+
+
+def _portable_log(text, command, portable):
+    # OpenSCAD can repeat command paths in diagnostics, including warnings.
+    replacements = {src: dst for src, dst in zip(command, portable) if src != dst}
+    replacements[str(Path(command[-1]).parent)] = "."
+    for src in sorted(replacements, key=len, reverse=True):
+        text = text.replace(src, replacements[src]).replace(Path(src).as_posix(), replacements[src])
+    return text
+
+
 def build(model, output_dir, parameter_path=None, preview=False):
     schema_bytes = SCHEMA.read_bytes()
     spec = model_spec(model,json.loads(schema_bytes))
@@ -209,24 +231,29 @@ def build(model, output_dir, parameter_path=None, preview=False):
         mesh,checks = check_mesh(stl.read_stl(stage/"model.stl"),expected)
         if any(c["status"] != "pass" for c in checks):
             raise RuntimeError("Rendered mesh failed checks: "+", ".join(c["feature_id"] for c in checks if c["status"] != "pass"))
-        (stage/"render.log").write_text(result.stdout+result.stderr,encoding="utf-8")
+        command = _portable_command(result.command, "model.stl")
+        log = _portable_log(result.stdout+result.stderr, result.command, command)
+        (stage/"render.log").write_text(log,encoding="utf-8")
         with (stage/"validation-results.csv").open("w",newline="",encoding="utf-8") as handle:
             writer = csv.DictWriter(handle,fieldnames=("feature_id","target","actual","tolerance","status"))
             writer.writeheader()
             writer.writerows(checks)
         preview_command = None
         if preview:
-            preview_command,log = _preview(stage/"source.scad",stage/"preview.png",executable)
+            preview_args,log = _preview(stage/"source.scad",stage/"preview.png",executable)
+            preview_command = _portable_command(preview_args, "preview.png")
+            log = _portable_log(log, preview_args, preview_command)
             (stage/"preview.log").write_text(log,encoding="utf-8")
         record = {"schema_version":1,"status":"passed","model":model,"units":"mm",
                   "built_at":datetime.now(timezone.utc).isoformat(),"model_revision_sha256":revision,
                   "cadkit_version":__version__,"openscad_version":result.version,
-                  "output_dir":str(dest),"parameters":{k:v.as_dict() for k,v in register.items()},
+                  "output_dir":".","parameters":{k:v.as_dict() for k,v in register.items()},
                   "input_sha256":{"template":sha(source_bytes),"parameters":sha(parameter_bytes),"schema":sha(schema_bytes)},
                   "outputs_sha256":{p.name:sha(p.read_bytes()) for p in sorted(stage.iterdir()) if p.is_file()},
-                  "command":result.command,"preview_command":preview_command,
-                  "command_path_note":"Commands record temporary build paths; files were moved together into output_dir after passing checks.",
-                  "warnings":result.warnings,"mesh":mesh,"checks":checks,
+                  "command":command,"preview_command":preview_command,
+                  "command_path_note":COMMAND_NOTE,
+                  "warnings":[_portable_log(w, result.command, command) for w in result.warnings],
+                  "mesh":mesh,"checks":checks,
                   "physical_printing":"not performed","slicing":"not performed",
                   "scope":"Mesh topology and analytic geometry checks. Parameters retain their stated evidence; no physical fit, strength or print qualification."}
         (stage/"build.json").write_text(json.dumps(record,indent=2,allow_nan=False)+"\n",encoding="utf-8")

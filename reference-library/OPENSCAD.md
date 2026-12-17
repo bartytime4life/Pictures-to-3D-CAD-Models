@@ -42,6 +42,8 @@ Choose a **new output directory for every build**. Existing directories are refu
 
 Personal build directories under `output/` are excluded from the portable library archive. The bundled `examples/openscad-starter/` builds contain only synthetic defaults.
 
+The terminal shows the local destination. In `build.json` and `--json`, `output_dir` is the directory containing the record (`.`). Commands use standard tool names and final filenames so they can be read without the original machine's paths. Review parameter notes and diagnostic logs before sharing a build. They may contain information you supplied or details from external tools.
+
 | Output | Purpose |
 | --- | --- |
 | `source.scad` | Self-contained mechanical source with the effective values |

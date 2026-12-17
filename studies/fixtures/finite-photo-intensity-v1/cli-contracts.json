@@ -10,7 +10,7 @@
   {
     "args": [
       "--output",
-      "/home/bartytime/.codex/worktrees/picad-finite-free-pose/.local/verification/d-photo-intensity-v1/plan.json"
+      "/workspace/picad-finite-free-pose/.local/verification/d-photo-intensity-v1/plan.json"
     ],
     "exit_code": 2,
     "stdout": "",

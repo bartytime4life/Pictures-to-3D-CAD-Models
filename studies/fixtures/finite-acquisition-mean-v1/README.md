@@ -13,7 +13,10 @@ artifacts**, including all 128 stage archives, 16 coverage arrays, 56,448
 residuals, the raw strict-JSON report, complete progress/census records, reviews,
 and an eight-file numerical source ZIP. The original 12 failed controls,
 32 first-audit arithmetic mismatches and workspace undercount remain explicit.
-No failed record or original result is overwritten.
+The [redaction record](../../path-redactions.json) lists the published copies
+of two review logs with local paths removed. The auditor checks the historical
+operator index hash in the original report, pins the published index separately
+and verifies all 123 files it lists.
 
 ## Verify saved data without a model call
 

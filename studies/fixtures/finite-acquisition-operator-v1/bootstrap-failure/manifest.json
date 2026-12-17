@@ -1,28 +1,28 @@
 {
   "artifacts": [
     {
-      "decoded_bytes": 492192,
-      "decoded_sha256": "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0",
+      "decoded_bytes": 490080,
+      "decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/report.json.gz",
-      "sha256": "7901593e03d6e46175721ee0299b7df760a7c24a3994a9bbcaddf761ffa70e9d"
+      "sha256": "424c8c8d56ce8530746a01b67ebace70975345082f9319290398d625c4c3567f"
     },
     {
-      "decoded_bytes": 78539,
-      "decoded_sha256": "24932b67cebc003b7d79ec9e9e04b83ed96463c31c0015ea20752bf274ddef07",
+      "decoded_bytes": 78517,
+      "decoded_sha256": "2ba49c7a4de6be181658f2c5f87ba2d2ee60d2314378156e63bb729088f69fd8",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/preflight.json.gz",
-      "sha256": "9d4f07b74d70a7d16e16700d6d3f8e69d6e58772dea40caf83ec8cf7fa31a06d"
+      "sha256": "9822a513cb9ebcc126a00abbcd65926705a32c80d13f13b4fc976b6e1268e034"
     },
     {
-      "decoded_bytes": 156534,
-      "decoded_sha256": "c65a1f7b9d599aec05332598f34d146129138bb88f25f7466ccb0824a53fd708",
+      "decoded_bytes": 156512,
+      "decoded_sha256": "517f5c31649bbf1eadc4489ec4ab434f2bd0e68bba146e04d5f2e734f9dbf014",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/terminal.json.gz",
-      "sha256": "45917eaa54ddb0bec50f21ecf26711fc772701d03702ad17bddd74b88fb23400"
+      "sha256": "91b104c2cbec8892c25985ecd9572e7ad5e2a8b332bd58bbae497410a4dfc786"
     },
     {
-      "decoded_bytes": 1160,
-      "decoded_sha256": "8c4c8f1c6690f088df3f7b2df97063061811eea50acf145f69cb8bebcdd7acb4",
+      "decoded_bytes": 1138,
+      "decoded_sha256": "7fdf749529fd51b4b2c8155deea075386700e088860ec6f2e621672c2d11d26a",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stdout.txt.gz",
-      "sha256": "1804584499b5dba96ade7c80fa63e1362fe9d9da6cfa88acae6e25fa4205ce05"
+      "sha256": "0a889b855c87509747b0ab3edcdec6ed85b4e8b1175984f5dfd1e2e32e2ab96e"
     },
     {
       "decoded_bytes": 0,
@@ -75,7 +75,7 @@
   "completed_control_queries": 24,
   "first_exit": 1,
   "format": "pictures-to-cad-acquisition-first-bootstrap-failure",
-  "report_decoded_sha256": "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0",
+  "report_decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
   "retained_rows": 32,
   "retained_unknown_adequacy_cells": 128,
   "source_commit": "4e111997d0495f695f9d6adbcf2741dea73c44b9"

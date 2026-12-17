@@ -12,8 +12,10 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-RAW_SHA = "15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078"
-FIRST_SHA = "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0"
+RAW_SHA = "42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2"
+# Reused controls retain the original report hash recorded at execution.
+ORIGINAL_FIRST_SHA = "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0"
+FIRST_SHA = "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e"
 OLD_SHA = "21a2f8389094a76bbd14a3d7a43933fe56a32da8296092ebdcdac2980220e72a"
 NEW_SHA = "ce46423ede03885fcd702204abe97653a86c77a2ebc86999605d8d733c820a51"
 SOURCE = {
@@ -30,6 +32,42 @@ FIELDS = {"unquantized_rectified", "unquantized_final", "png_rectified", "png_fi
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+# The run recorded the original file hashes. Pin the exact published bytes for
+# the six source entries affected by workstation path redaction. No wildcard
+# paths or skipped checks. All remaining entries retain their original hash.
+PUBLIC_SOURCES = {
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/manifest.json": (
+        "92944af7af4667be895cfed235b601bee34f174a881323e44e948acdc59ab0a5",
+        "d6e8bf4a57f4871036286c153ee5b25bd0b70149bb64b1a75da9e89c95c9f04f",
+    ),
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/preflight.json.gz": (
+        "9d4f07b74d70a7d16e16700d6d3f8e69d6e58772dea40caf83ec8cf7fa31a06d",
+        "9822a513cb9ebcc126a00abbcd65926705a32c80d13f13b4fc976b6e1268e034",
+    ),
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/report.json.gz": (
+        "7901593e03d6e46175721ee0299b7df760a7c24a3994a9bbcaddf761ffa70e9d",
+        "424c8c8d56ce8530746a01b67ebace70975345082f9319290398d625c4c3567f",
+    ),
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stdout.txt.gz": (
+        "1804584499b5dba96ade7c80fa63e1362fe9d9da6cfa88acae6e25fa4205ce05",
+        "0a889b855c87509747b0ab3edcdec6ed85b4e8b1175984f5dfd1e2e32e2ab96e",
+    ),
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/terminal.json.gz": (
+        "45917eaa54ddb0bec50f21ecf26711fc772701d03702ad17bddd74b88fb23400",
+        "91b104c2cbec8892c25985ecd9572e7ad5e2a8b332bd58bbae497410a4dfc786",
+    ),
+    "studies/fixtures/finite-moment-photo-v1/baseline-v2-probe.py.txt": (
+        "b3733f8fa037b9fa1c4401991c7a5ac23438dc8040232124ff1df63a7be3323a",
+        "2e38377c9ed6e79e890d71c43b08f121aea4d4d6073af94c2826ce5f2603fbdf",
+    ),
+}
+
+
+def source_matches(root, name, expected):
+    original, public = PUBLIC_SOURCES.get(name, (expected, expected))
+    return expected == original and sha((root / name).read_bytes()) == public
 
 
 def parse(data):
@@ -115,7 +153,7 @@ class Audit:
     def sources(self, before, after, root, label):
         self.check(before == after, label + "/before_after")
         for name, expected in before.items():
-            self.check(sha((root / name).read_bytes()) == expected, label + "/" + name)
+            self.check(source_matches(root, name, expected), label + "/" + name)
 
     def archive(self, path, record, keys, label):
         self.check(
@@ -218,7 +256,7 @@ def run(root, directory, a):
     a.check(trees[0] == trees[1], "bootstrap_only_AST_difference")
     for name, expected in first["source_before"].items():
         if name != cp["bootstrap_only_allowed_source_change"]:
-            a.check(sha((root / name).read_bytes()) == expected, "first_preserved/" + name)
+            a.check(source_matches(root, name, expected), "first_preserved/" + name)
     manifest = parse(
         (
             root / "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/manifest.json"
@@ -354,7 +392,7 @@ def run(root, directory, a):
         a.check(
             stripped == first["forward_calls"][i]
             and c["original_call_index"] == i
-            and c["origin_report_sha256"] == FIRST_SHA,
+            and c["origin_report_sha256"] == ORIGINAL_FIRST_SHA,
             "cached_origin/" + str(i),
         )
     a.check(
