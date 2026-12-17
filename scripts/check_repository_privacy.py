@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import io
 import re
@@ -18,12 +19,36 @@ PRIVATE_FILE = re.compile(
     r"|(?:^|/)(?:\.ssh|\.aws|\.local|uploads)/",
     re.IGNORECASE,
 )
-HOME = re.compile(rb"(?:/(?:home|Users)/|[A-Za-z]:[\\/]+Users[\\/]+)([^/\\\s]+)[\\/]")
+# Match the start of a profile, including a bare home directory or a name with spaces.
+HOME = re.compile(rb"""(?:/(?:home|Users)/|(?i:[a-z]:[\\/]+users[\\/]+))([^/\\\s"'<>]+)""")
 CONTACT = re.compile(
-    rb"[\w.+-]{1,64}@(?:[\w-]+\.)+(?:com|net|org|edu|gov|us|io|me|co|uk|de|ca)\b", re.IGNORECASE
+    rb"[\w.+-]{1,64}@(?:[\w-]+\.)+(?:com|net|org|edu|gov|us|io|me|co|uk|de|ca|app|dev|ai)\b",
+    re.IGNORECASE,
 )
-HOSTNAME = re.compile(rb'\bhostname"?\s*[:=]\s*"([^"]{1,255})"', re.IGNORECASE)
+NOREPLY = re.compile(
+    rb"(?:[\w.+-]+@users\.noreply\.github\.com|noreply@github\.com)", re.IGNORECASE
+)
+HOSTNAME = re.compile(rb"""\bhostname["']?\s*[:=]\s*["']([^"']{1,255})["']""", re.IGNORECASE)
 KEY = re.compile(rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")
+
+
+def has_contact(value: bytes) -> bool:
+    if b"@" not in value:
+        return False
+    return any(not NOREPLY.fullmatch(m[0]) for m in CONTACT.finditer(value))
+
+
+def check_identity() -> list[str]:
+    """Check Git's effective identities, including environment overrides, without logging them."""
+    findings = []
+    for role in ("AUTHOR", "COMMITTER"):
+        identity = subprocess.run(
+            ["git", "var", f"GIT_{role}_IDENT"], cwd=ROOT, capture_output=True, check=False
+        )
+        address = re.search(rb"<([^<>]+)> \d+ [+-]\d{4}\s*$", identity.stdout)
+        if identity.returncode or not address or not NOREPLY.fullmatch(address[1]):
+            findings.append(f"Git {role.lower()} needs a GitHub no-reply address")
+    return findings
 
 
 def inspect(name: str, data: bytes, depth: int = 0) -> set[str]:
@@ -36,9 +61,9 @@ def inspect(name: str, data: bytes, depth: int = 0) -> set[str]:
         return flags | {"archive limit exceeded"}
     if any(m[1] not in {b"me", b"you"} for m in HOME.finditer(data)):
         flags.add("home directory")
-    if b"@" in data and b"\0" not in data and CONTACT.search(data):
+    if has_contact(name.encode()) or (b"\0" not in data and has_contact(data)):
         flags.add("contact address")
-    if b"hostname" in data and any(m[1] != b"localhost" for m in HOSTNAME.finditer(data)):
+    if b"\0" not in data and any(m[1].lower() != b"localhost" for m in HOSTNAME.finditer(data)):
         flags.add("machine hostname")
     if KEY.search(data):
         flags.add("private key")
@@ -91,7 +116,16 @@ def check_index() -> list[str]:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check-identity",
+        action="store_true",
+        help="Require GitHub no-reply author and committer addresses",
+    )
+    args = parser.parse_args()
     problems = check_index()
+    if args.check_identity:
+        problems.extend(check_identity())
     if problems:
         print("Review staged blobs with git ls-files -s before publishing.")
         print("\n".join(problems))

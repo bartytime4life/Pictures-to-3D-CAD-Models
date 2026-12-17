@@ -186,7 +186,10 @@ def _portable_log(text, command, portable):
     replacements[str(Path(command[-1]).parent)] = "."
     for src in sorted(replacements, key=len, reverse=True):
         text = text.replace(src, replacements[src]).replace(Path(src).as_posix(), replacements[src])
-    return text
+    # Font and library diagnostics can include other user directories. Drop the
+    # rest of that line because the path may contain spaces or quoted fragments.
+    return re.sub(r"(?i)(?:/(?:home|users)/|[a-z]:[\\/]+users[\\/]+)[^\r\n]+",
+                  "[local path omitted]", text)
 
 
 def build(model, output_dir, parameter_path=None, preview=False):

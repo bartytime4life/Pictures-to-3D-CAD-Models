@@ -2,6 +2,7 @@
 
     python3 scripts/make-dist.py           # write SHA256SUMS and the ZIP in dist/
     python3 scripts/make-dist.py --check   # verify SHA256SUMS against the files; exit 1 on mismatch
+    python3 scripts/make-dist.py --check-archive  # also verify the ZIP before sharing
 
 Paths in SHA256SUMS are relative to the folder above reference-library/ (the
 repository root), so ``sha256sum -c reference-library/SHA256SUMS`` works from
@@ -12,11 +13,13 @@ SHA256SUMS and dist/ are build products and are not committed.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
 import sys
 import zipfile
+import zlib
 from pathlib import Path
 
 LIB_DIR = Path(__file__).resolve().parent.parent
@@ -60,22 +63,55 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def archive_matches(archive: Path, files: list[Path]) -> bool:
+    """Compare every ZIP entry to a reviewed disk file. Never extract or log member names."""
+    expected = {p.relative_to(TOP).as_posix(): p for p in files + [MANIFEST]}
+    if not archive.is_file():
+        return False
+    try:
+        with zipfile.ZipFile(archive) as source:
+            if source.comment or sorted(source.namelist()) != sorted(expected):
+                return False
+            for member in source.infolist():
+                path = expected[member.filename]
+                if (member.comment or member.extra or member.orig_filename != member.filename
+                        or member.file_size != path.stat().st_size):
+                    return False
+                if hashlib.sha256(source.read(member)).hexdigest() != sha256(path):
+                    return False
+    except (OSError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error):
+        return False
+    return True
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--check', action='store_true', help='verify the manifest only')
+    checks.add_argument('--check-archive', action='store_true', help='verify the manifest and ZIP')
+    args = parser.parse_args()
     files = library_files()
     if MANIFEST.is_symlink():
         raise ValueError('SHA256SUMS must not be a symbolic link')
     # Recompute from reviewed inputs. Never follow paths supplied by a previous manifest.
     manifest = ''.join(f'{sha256(p)}  {p.relative_to(TOP).as_posix()}\n' for p in files)
-    if '--check' in sys.argv:
-        matches = MANIFEST.is_file() and MANIFEST.read_text(encoding='utf-8') == manifest
-        problems = [] if matches else ['Manifest missing or different from the reviewed release files']
-        print(json.dumps({'manifest': MANIFEST.relative_to(TOP).as_posix(),
-                          'entries': len(files), 'problems': problems}, indent=2))
-        return 0 if matches else 1
     lib = json.loads((LIB_DIR / 'library.json').read_text(encoding='utf-8'))
     if not re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*\.zip', lib['archive_name']):
         raise ValueError('Expected a ZIP filename in library.json')
     archive = LIB_DIR / 'dist' / lib['archive_name']
+    if args.check or args.check_archive:
+        problems = []
+        report = {'manifest': MANIFEST.relative_to(TOP).as_posix(),
+                  'entries': len(files), 'problems': problems}
+        if not MANIFEST.is_file() or MANIFEST.read_text(encoding='utf-8') != manifest:
+            problems.append('Manifest missing or different from the reviewed release files')
+        if args.check_archive:
+            if archive.parent.is_symlink() or archive.is_symlink() or not archive_matches(archive, files):
+                problems.append('ZIP missing, unreadable or different from the reviewed release files')
+            elif not problems:
+                report.update(archive=archive.relative_to(TOP).as_posix(), archive_sha256=sha256(archive))
+        print(json.dumps(report, indent=2))
+        return 1 if problems else 0
     if archive.parent.is_symlink() or archive.is_symlink():
         raise ValueError('Archive paths must not contain symbolic links')
     MANIFEST.write_text(manifest, encoding='utf-8')

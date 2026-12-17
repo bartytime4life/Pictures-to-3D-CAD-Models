@@ -53,6 +53,13 @@ class Parameters(unittest.TestCase):
 
 
 class PortableRecords(unittest.TestCase):
+    def test_unrelated_font_paths_are_omitted_from_diagnostics(self):
+        command = ["openscad", "-o", "model.stl", "source.scad"]
+        for prefix in ("/home/", "/Users/", "C:\\Users\\"):
+            log = "WARNING: font " + prefix + "Some Person/fonts/local font.ttf\nRendered 1 object"
+            self.assertEqual(openscad._portable_log(log, command, command),
+                             "WARNING: font [local path omitted]\nRendered 1 object")
+
     def test_starter_records_use_portable_commands_and_match_outputs(self):
         for model in ("plate", "coupon"):
             root = _helpers.EXAMPLES/"openscad-starter"/model

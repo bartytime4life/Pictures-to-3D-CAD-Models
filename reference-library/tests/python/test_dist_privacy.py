@@ -5,6 +5,7 @@ import io
 import json
 import tempfile
 import unittest
+import warnings
 import zipfile
 from pathlib import Path
 from unittest import mock
@@ -60,14 +61,53 @@ class Packaging(unittest.TestCase):
             manifest = bundle.read("reference-library/SHA256SUMS").decode().splitlines()
             self.assertEqual({row.split("  ")[1] for row in manifest}, expected)
         self.assertEqual(self.run_dist("--check"), 0)
+        self.assertEqual(self.run_dist("--check-archive"), 0)
         self.write("assets/data/openscad-models.json", "changed")
         self.assertEqual(self.run_dist("--check"), 1)
+        self.assertEqual(self.run_dist("--check-archive"), 1)
+
+    def test_archive_verification_rejects_missing_corrupt_and_stale_copies_without_rebuilding(self):
+        self.assertEqual(self.run_dist(), 0)
+        first = self.archive.read_bytes()
+        self.archive.unlink()
+        self.assertEqual(self.run_dist("--check"), 0)
+        self.assertEqual(self.run_dist("--check-archive"), 1)
+        self.assertFalse(self.archive.exists())
+        self.write("assets/data/openscad-models.json", "updated")
+        self.assertEqual(self.run_dist(), 0)
+        for wrong in (b"unreadable", first):
+            self.archive.write_bytes(wrong)
+            self.assertEqual(self.run_dist("--check"), 0)
+            self.assertEqual(self.run_dist("--check-archive"), 1)
+            self.assertEqual(self.archive.read_bytes(), wrong)
+
+    def test_archive_verification_checks_every_entry_and_the_bundled_manifest(self):
+        self.assertEqual(self.run_dist(), 0)
+        with zipfile.ZipFile(self.archive) as source:
+            entries = [(name, source.read(name)) for name in source.namelist()]
+        updated_manifest = entries[:-1] + [(entries[-1][0], b"x" * len(entries[-1][1]))]
+        updated_file = [(entries[0][0], b"x" * len(entries[0][1]))] + entries[1:]
+        for case, contents in [
+            ("missing", entries[1:]),
+            ("extra", entries + [("personal.txt", b"fixture")]),
+            ("duplicate", entries + [entries[0]]),
+            ("manifest", updated_manifest),
+            ("content", updated_file),
+        ]:
+            with self.subTest(case=case), warnings.catch_warnings():
+                warnings.filterwarnings("ignore", message="Duplicate name:", category=UserWarning)
+                with zipfile.ZipFile(self.archive, "w") as changed:
+                    for name, data in contents:
+                        changed.writestr(name, data)
+                self.assertEqual(self.run_dist("--check-archive"), 1)
+                self.assertEqual(self.run_dist("--check"), 0)
 
     def test_unapproved_input_cannot_be_added_through_a_stale_checksum_file(self):
         self.assertEqual(self.run_dist(), 0)
         with self.manifest.open("a", encoding="utf-8") as handle:
             handle.write("0" * 64 + "  ../private.txt\n")
         self.assertEqual(self.run_dist("--check"), 1)
+        self.assertEqual(self.run_dist("--check-archive"), 1)
 
     def test_invalid_inventory_refuses_release(self):
         for name in ("missing.txt", "../outside", "/outside", "assets/../../outside",

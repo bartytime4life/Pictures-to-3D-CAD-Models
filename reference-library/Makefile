@@ -17,7 +17,8 @@ help:
 	@echo "make links        network check of every catalog URL (optional)"
 	@echo "make verify       run all automated checks and write verification.json"
 	@echo "make dist         write SHA256SUMS and the ZIP archive in dist/"
-	@echo "make release      build + plate + test + check + verify + dist"
+	@echo "make dist-check   verify reviewed source files, SHA256SUMS and the ZIP"
+	@echo "make release      build + plate + test + check + verify + dist + dist-check"
 	@echo "make all          build + test + check"
 
 all: build test check
@@ -70,9 +71,10 @@ dist:
 	"$(PYTHON)" scripts/make-dist.py
 
 dist-check:
-	"$(PYTHON)" scripts/make-dist.py --check
+	"$(PYTHON)" scripts/make-dist.py --check-archive
 
 release: build plate test check verify dist
+	$(MAKE) dist-check
 
 clean:
 	rm -rf tmp examples/output
