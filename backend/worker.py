@@ -186,7 +186,9 @@ def verify_curve_placement(solid, design, fit):
         # A kernel failure in optional planning must not discard the valid solid.
         logger.exception("Could not verify a curved placement against the CAD solid.")
     return {
-        "status": "unknown", "basis": "curve_envelope", "rotated_90": False,
+        "status": "unknown",
+        "basis": "curve_envelope",
+        "rotated_90": False,
         "reason": "The curved placement could not be confirmed against the CAD solid. Check placement in your slicer.",
     }
 
@@ -215,7 +217,10 @@ def export_solid(shape, directory, basename):
 
 def _sampled(primitives, convert, scale):
     """Outer and hole vertex lists of the fitted rings, within 1 micron of each arc."""
-    sampled = [convert(ring_polygon(ring, SAMPLE_SAGITTA_MM / scale)) for ring in [primitives.outer, *primitives.holes]]
+    sampled = [
+        convert(ring_polygon(ring, SAMPLE_SAGITTA_MM / scale))
+        for ring in [primitives.outer, *primitives.holes]
+    ]
     return sampled[0], sampled[1:]
 
 
@@ -239,9 +244,7 @@ def build(job_dir: Path) -> dict:
     if fitted:
         rings = model_rings(primitives, convert, scale)
         # The polygon the user reviewed, re-sampled finely, checks the exact solid.
-        exact = orient(
-            Polygon(*_sampled(primitives, convert, scale)), sign=1
-        )
+        exact = orient(Polygon(*_sampled(primitives, convert, scale)), sign=1)
         shape, _ = extrude_fitted(rings, thickness, exact if exact.is_valid else polygon)
         solids, polygons = [shape], [exact if exact.is_valid else polygon]
         volume = shape.Volume()
@@ -298,7 +301,10 @@ def build(job_dir: Path) -> dict:
         bounds = solid_bounds(solid)
         part_dimensions = dimensions_of(solid)
         fit = bed_fit(
-            part_dimensions, design, printer, footprint=None if fitted else polygons[index - 1],
+            part_dimensions,
+            design,
+            printer,
+            footprint=None if fitted else polygons[index - 1],
             fitted_outer=rings[0] if fitted else None,
         )
         if fitted:
@@ -323,7 +329,9 @@ def build(job_dir: Path) -> dict:
                 name=f"{request.name} — {part['name']}",
             )
             part["files"] = {
-                "step": f"{part_id}.step", "stl": f"{part_id}.stl", "3mf": f"{part_id}.3mf"
+                "step": f"{part_id}.step",
+                "stl": f"{part_id}.stl",
+                "3mf": f"{part_id}.3mf",
             }
             bundle_files.extend(part["files"].values())
         parts.append(part)
@@ -347,7 +355,13 @@ def build(job_dir: Path) -> dict:
     has_fit = request.profile.primitives is not None or reference is not None
     recipe = {
         "format": "pictures-to-cad",
-        "version": 3 if has_fit else (2 if request.design is not None else 1),
+        "version": 3
+        if has_fit
+        else 2
+        if request.design is not None
+        or request.reference_calibration is not None
+        or request.measured_height_mm is not None
+        else 1,
         "name": request.name,
         "profile": request.profile.model_dump(exclude_none=True),
         "width_mm": request.width_mm,
@@ -358,6 +372,10 @@ def build(job_dir: Path) -> dict:
     # Every version after 1 carries its design settings: the app requires them to open it.
     if recipe["version"] != 1:
         recipe["design"] = design.model_dump()
+    if request.reference_calibration is not None:
+        recipe["reference_calibration"] = request.reference_calibration.model_dump(mode="json")
+    if request.measured_height_mm is not None:
+        recipe["measured_height_mm"] = request.measured_height_mm
     (job_dir / "project.json").write_text(
         json.dumps(recipe, indent=2, allow_nan=False), encoding="utf-8"
     )
@@ -373,7 +391,19 @@ def build(job_dir: Path) -> dict:
     downloads = {
         kind: f"/api/download/{job_dir.name}/{kind}"
         for kind in (
-            "step", "stl", "dxf", "svg", "pdf", "scad", "project", "3mf", "bambu", "prusa", "qidi", "orca", "cura",
+            "step",
+            "stl",
+            "dxf",
+            "svg",
+            "pdf",
+            "scad",
+            "project",
+            "3mf",
+            "bambu",
+            "prusa",
+            "qidi",
+            "orca",
+            "cura",
         )
     }
     if design.output_mode == "split":
@@ -434,8 +464,17 @@ def build(job_dir: Path) -> dict:
         if plan is not None:
             result["split_plan"] = plan
     for name in (
-        "profile.dxf", "profile.svg", "drawing.pdf", "model.scad", "project.json", "model.3mf",
-        "bambu-handoff.zip", "prusa-handoff.zip", "qidi-handoff.zip", "orca-handoff.zip", "cura-handoff.zip",
+        "profile.dxf",
+        "profile.svg",
+        "drawing.pdf",
+        "model.scad",
+        "project.json",
+        "model.3mf",
+        "bambu-handoff.zip",
+        "prusa-handoff.zip",
+        "qidi-handoff.zip",
+        "orca-handoff.zip",
+        "cura-handoff.zip",
     ):
         if (job_dir / name).stat().st_size == 0:
             raise PrintGeometryError("An export was empty. Try rebuilding the model.")

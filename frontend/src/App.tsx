@@ -646,7 +646,8 @@ export default function App() {
   useEffect(() => {
     if (!designIssue) lastValidDesign.current = design;
   }, [design, designIssue]);
-  const buildReady = dimensionsValid && !designIssue;
+  const buildReady =
+    dimensionsValid && !designIssue && !measuredHeightError(measuredHeight, unitFactor);
   const current = !!model && model.revision === String(revision);
   const stale = !!model && !current;
   const nextStep = workflowState({
@@ -827,6 +828,7 @@ export default function App() {
     projectName: string,
     rev: string,
     settings: DesignSettings = design,
+    measurements: Pick<ProjectRecipe, 'reference_calibration' | 'measured_height_mm'> = {},
   ) {
     return api<ModelResult>('/api/build', {
       method: 'POST',
@@ -838,6 +840,7 @@ export default function App() {
         name: projectName || 'Untitled part',
         revision: rev,
         design: settings,
+        ...measurements,
       }),
     });
   }
@@ -1083,7 +1086,12 @@ export default function App() {
             ? `This outline was corrected for a ${reference.thickness_mm} mm thickness. Upload the photo again to correct it for the entered thickness.`
             : 'This outline was not corrected for thickness. Upload the photo again to correct it for the entered thickness.';
       }
-      const result = await requestModel(profile, width, thicknessMm, projectName(), rev);
+      const result = await requestModel(profile, width, thicknessMm, projectName(), rev, design, {
+        ...(referenceCalibration ? { reference_calibration: referenceCalibration } : {}),
+        ...(measuredHeight.trim()
+          ? { measured_height_mm: Number(measuredHeight) * unitFactor }
+          : {}),
+      });
       if (sequence === sequenceRef.current && String(revisionRef.current) === rev) {
         installModel(result);
         if (openExport && activeRef.current) {
@@ -1299,6 +1307,14 @@ export default function App() {
         restoredName,
         rev,
         restoredDesign,
+        {
+          ...(recipe.reference_calibration
+            ? { reference_calibration: recipe.reference_calibration }
+            : {}),
+          ...(recipe.measured_height_mm !== undefined
+            ? { measured_height_mm: recipe.measured_height_mm }
+            : {}),
+        },
       );
       if (sequence !== sequenceRef.current || revisionRef.current !== previousRevision) {
         releaseModel(built.id);
@@ -2202,6 +2218,7 @@ export default function App() {
                   );
                 }}
                 onHeight={(value) => {
+                  invalidate();
                   setMeasuredHeight(value);
                   setError('');
                 }}
