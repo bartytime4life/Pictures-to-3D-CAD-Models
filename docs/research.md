@@ -43,6 +43,113 @@ three worsen all three synthetic geometry errors relative to the archived
 baseline fits. Acquisition/model adequacy
 therefore remains a separate question from derivative accuracy or local rank.
 
+Later [analytic-normal results](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/blob/0f1adbd391f7fa015f458cca60dcfe2a0e2dad9e/docs/validation/finite-analytic-normal-information.md)
+belong to their pinned research branch. They do not replace this checkout's
+failed qualification or establish that smaller residuals improve geometry.
+
+The [known acquisition-operator audit](finite-acquisition-operator.md) now
+packages completed evidence from source `0714aad`: 16 new synthetic scenes,
+32 output-scale records and 128 stage/Gaussian comparison cells. At supplied
+true geometry and levels, moment matching leaves 9/32 unquantized comparisons
+incompatible; the PNG lane has 15 compatible, 16 incompatible and one
+inconclusive comparison. The nominal PNG comparator has 27 incompatible and
+five compatible comparisons. The [full record](validation/finite-acquisition-operator.md)
+preserves both the pre-capture bootstrap failure and the raw report's 320
+scalar-serialization failures; a saved-only native conversion changes no category.
+The [archive](../studies/fixtures/finite-acquisition-operator-v1/README.md)
+includes the 87-file recorded source, separately from current main's newer
+shadow-lighting model. These forward-only findings support an acquisition-aware
+mean before fitting more parameters. They neither recover geometry, explain
+historical fit errors nor qualify current-main automatic tracing.
+
+The subsequent [source-cell acquisition mean](finite-acquisition-mean.md) is
+now an experimental developer API. It integrates analytic finite-D cell coverage
+and applies supplied kernels, levels, a known affine map and explicit encoding.
+The [complete qualification](validation/finite-acquisition-mean.md) passes all
+128 comparisons over the same 32 saved output records, with no changed encoding
+codes. Analytic-D query discrepancies are at most 0.0000763 unquantized and
+0.0000306 sRGB8 intensity levels. The
+[portable archive](../studies/fixtures/finite-acquisition-mean-v1/README.md)
+retains the first failed controls, initial audit arithmetic mismatches and a
+separate workspace-accounting repair. These are supplied-stage forward checks,
+not new captures, geometry recovery or physical camera qualification.
+The subsequent [cell-sensitivity and fixed-linear qualification](validation/finite-cell-sensitivity.md)
+now checks all five area columns and their signed intensity propagation in a
+separate unrounded model. These operators are available in main; the new
+[acquisition-aware recovery prototype](finite-acquisition-recovery.md) remains
+on separately frozen local source, outside this checkout's runtime.
+Its first 24-row protocol at `7ec6803` passes 4/12 matched cases; the continuation
+at `e6e2c2` passes 9/12, comprising four smooth, four float32-staged and one PNG
+case. Both protocols retain all 12 adverse rows and exit **1**. Three PNG cases
+still miss the unchanged targets despite local stopping, and every matched PNG
+case retains tied represented candidates. The **459 focused tests** qualify
+separate software controls, not general recovery or camera accuracy.
+The [complete record](validation/finite-acquisition-recovery.md) also preserves
+the original study's first saved-audit failure: 14 pre-cast float64 area-order
+differences cannot be reconstructed from the saved rounded float32 coverage.
+No independent audit success, automatic tracing or GUI/HTTP integration follows.
+The [API contract](finite-acquisition-mean.md#refusals-provenance-and-work)
+now states the input ranges, exact hash inputs, failure behavior and corrected
+workspace formula. Its unquantized path still stores float32 values. Any
+smooth derivative or separable brightness model must distinguish its unrounded
+operator from this executable chain, preserving the computed constant response.
+
+The later [coupled search](finite-acquisition-coupled.md) reaches **11/12**
+matched target passes; the [source-event continuation](finite-acquisition-events.md)
+stays at **11/12**. Both complete 24-case protocols still exit 1. Their first
+focused suites pass 548 tests/nine subtests and 653 tests/21 subtests, respectively.
+The [completed results](validation/finite-acquisition-continuations.md) and
+[saved-only audits](finite-acquisition-saved-audit.md) retain the remaining PNG
+miss, first failures and 28 historical precision unknowns. Candidate code and
+complete local ZIPs remain separate from this main runtime and workbench UI.
+
+The [protected-source-bin design](finite-acquisition-protected.md) retains its
+eight failed first controls. The [exact active-face follow-up](finite-acquisition-protected-active.md)
+preserves its first test-expectation failure; a separately frozen corrected
+selection passes **821 tests and 33 subtests**. Its complete original 24-case
+study still fails at **11/12 matched passes**. The later saved-only
+[physical-rounding diagnostic](finite-acquisition-physical-rounding.md) verifies
+one rational local optimum but finds **zero accepted candidates among 128
+adjacent physical corners**, with no arithmetic unknowns. See the
+[complete results and source bindings](validation/finite-acquisition-physical-rounding.md).
+The separately frozen [inward-margin construction](finite-acquisition-inward-margin.md)
+passes 103 selected controls and all five gates for all 128 new adjacent
+corners; an independent saved-data audit passes 8,030 checks. The old 0/128
+result remains unchanged. The later [paired literal check](finite-acquisition-inward-literal.md)
+exactly reproduces the baseline but raises actual training cost from
+0.302031169350812 to 0.40923713513984694, so its predetermined candidate is
+rejected. Target source cell 62 reaches code 92; collateral cell 33 changes
+106 to 105. [Complete negative result](validation/finite-acquisition-inward-literal.md).
+Full recovery remains 11/12; acquisition-aware fitter integration is absent from main.
+
+The subsequent [observed-defect correction](finite-acquisition-defect-corrector.md)
+uses one fixed equality-restoration step and one nearest physical tuple. Its
+first actual pair reduces training cost **0.302031169350812 to 0.0** on the
+135 supplied synthetic PNG training samples. Only source 62 changes code
+(93 to 92), with no collateral code change. [Complete paired result](validation/finite-acquisition-defect-corrector.md).
+That standalone probe did not rerun full recovery. The subsequent live study
+has its own source freeze and result; the earlier failed protocols
+and main runtime remain unchanged.
+
+The separate [live restoration controller](finite-acquisition-restoration-result.md)
+is now frozen and executed in local research. Its selected controls pass
+1,169 tests and 33 subtests, with one malformed predecessor node deselected
+and independently replaced. The fresh original 24-case study remains
+**11/12 matched passes, exit 1**. Middle PNG has zero training and conditional
+reserved residuals but misses the fraction target: 0.003206949 > 0.002.
+It adds no main runtime, HTTP mode or workbench control.
+
+The subsequent [code-cell diagnostic](finite-acquisition-codecell-probe.md)
+finds 168 actual compatible alternatives across four eligible PNG fits, with
+one fixed baseline and sensitivity matrix per fit. Its minor-case witnesses
+give a conditional two-point image-only error lower bound above 0.002 under
+the numerical model/domain. Sampled spans do not enclose compatible geometry,
+establish physical uncertainty or resolve the middle-case miss. The
+[first result](validation/finite-acquisition-codecell-result.md) retains failed
+controls and their additive repair; no recovered best or original target changes.
+
+These separate local studies add no main runtime or workbench integration.
+
 The [original selected design reference](images/design-reference.png) is a generated concept. The [recorded workbench screenshot](images/workbench.png) is browser-rendered implementation evidence; the [guided-workbench review](validation/guided-workbench.md) records the reviewed interaction, screenshots and evidence date. The sample photograph is generated demonstration input and is traced by the real conversion pipeline; it is not a measured reference specimen.
 
 ## Image to outline
@@ -72,7 +179,7 @@ The reference-sheet stages are documented with their derivations and checks in [
 - Tone curve: the sRGB transfer function of IEC 61966-2-1:1999, in the form given by the [CSS Color Module Level 4 conversion code](https://www.w3.org/TR/css-color-4/#color-conversion-code). Display P3 uses the same curve. Edges are measured after undoing it, because blur and partial pixel coverage mix light linearly.
 - Cubic convolution interpolation: [Keys (1981)](https://doi.org/10.1109/TASSP.1981.1163711), whose a = −½ kernel reproduces quadratics.
 - Circle fitting: the Kåsa algebraic fit refined by Gauss–Newton on geometric distance; see N. Chernov, *Circular and Linear Regression: Fitting Circles and Lines by Least Squares* (CRC Press, 2010) for bias and precision.
-- The normal CDF is evaluated with [Abramowitz & Stegun 7.1.26](https://personal.math.ubc.ca/~cbm/aands/page_299.htm) (|erf error| < 1.5 × 10⁻⁷).
+- The normal CDF is evaluated with [Abramowitz & Stegun 7.1.26](https://personal.math.ubc.ca/~cbm/aands/page_299.htm) (|erf error| < 1.5 × 10⁻⁷) in `edges.normal_cdf` and the sheet tracer; the blurred-corner integral instead uses a Chebyshev `erfc` (`fitting.erfc`) with fractional error below 1.2 × 10⁻⁷.
 - Algebraic identities are checked in exact rational arithmetic at seeded, sampled rational points. These checks avoid floating-point cancellation and can expose counterexamples; they are not formal proofs that an identity holds for every input. The [Schwartz–Zippel lemma](https://en.wikipedia.org/wiki/Schwartz%E2%80%93Zippel_lemma) provides related background, but a numerical failure-probability claim would require explicit polynomial-degree and sampling-set bounds that this report does not establish.
 
 The blur–curvature series, its third-order coefficient (5/24), the two-step wall model and its degeneracy, the sheet-proportions check, the size of the tone-curve bias and the shift a sloped shadow causes were derived for this workbench and checked numerically; they are not taken from a cited source.
@@ -108,6 +215,14 @@ Gaussian frame. Its [independent fixed experiment](validation/anisotropic-corner
 reproduces scalar-model bias and retains numerical refusals, weak-radius controls
 and the remaining physical-model limits. General free curves and slot caps retain
 their separate approximations; this does not import the source-space research stack.
+
+Merged PR #107 also uses measured widths per supported direction when the
+covariance fit is unavailable. Two-direction parts can therefore improve their
+edge searches without identifying a full covariance. A matching covariance
+used for paper-shadow blurring is not supplied to corner/curve correction;
+those paths retain their scalar model. The
+[current method and recorded synthetic comparisons](reference-sheet.md#3-segmentation-and-sub-pixel-edges)
+supersede the historical one-width fallback described below.
 
 The [blur-frame follow-up](blur-frames.md) distinguishes a coordinate error from
 those model errors. A known uniform map transports `sigma` by `k` and covariance
@@ -253,9 +368,14 @@ diagnostic cannot establish accurate geometry or a Gaussian optical cause.
 
 ### Directional blur in the tracer — November 12, 2026
 
+This subsection records the earlier covariance path. PR #107's later
+[two-direction repair](reference-sheet.md#3-segmentation-and-sub-pixel-edges)
+also supplies measured edge widths when that covariance is unavailable;
+the historical fallback statements below do not describe every current edge search.
+
 The tracer measures a blur that differs by direction as a covariance S from its edges' widths (σₙ² = nᵀSn in the rectified image) and, above a principal-spread ratio of 1.15, traces each edge with its own σₙ; [reference-sheet tracing](reference-sheet.md), §3, has the method and results. It is not the research diagnostic above, and it answers that qualification's findings with rules of its own:
 
-- **Orientation support.** The qualification's long rectangle gave 90 profiles one way and 11 the other. The fit counts a direction only with 15 clean profiles in a 30° bin and needs three such bins, so a sharp-cornered rectangle is never fitted; its isotropic rendering, which the diagnostic's tensor read 2.1 times wider one way, keeps one width. Counted bins weigh the same.
+- **Orientation support.** The qualification's long rectangle gave 90 profiles one way and 11 the other. The fit counts a direction only with 15 clean profiles in a 30° bin and needs three such bins, so a sharp-cornered rectangle is never fitted; its isotropic rendering, whose variance the diagnostic's tensor read 2.1 times larger one way (a spread about 1.46 times wider), keeps one width. Counted bins weigh the same.
 - **Minority disagreement.** Each bin's median residual is judged alone, against 10 % and three of its own standard errors, so a dominant direction cannot hide a minority one; an inadequate fit keeps one width.
 - **Unclean profiles.** Corners and thin holes whose profiles reach another edge are left out, which the qualification noted sampled corner directions need.
 - **Non-Gaussian and spatial blur.** Motion streaks of 6 and 10 px passed and traced better; defocus disks are isotropic. Spatially varying blur and sharpening were not tested.

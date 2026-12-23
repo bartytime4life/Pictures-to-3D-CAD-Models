@@ -9,12 +9,6 @@ small. The corner model now uses the supplied two-dimensional Gaussian
 covariance directly. This changes the existing reference-sheet fitting path;
 there is no additional workbench control or camera-calibration step.
 
-The automatic classifier treats neighboring lines as near-parallel when
-`abs(cross(d1,d2)) < sin(5 degrees)`; opposite traversal then selects the inherited
-slot-cap path. The full covariance-aware fillet model described here applies
-outside that heuristic. Truly parallel tangency and half-spacing geometry are
-a narrower case; a small taper does not establish exact cap geometry.
-
 This guide describes the model, refusal paths and a source-bound independent
 conditional study. The study does not establish camera accuracy or a physical
 radius bound. The [validation record](validation/anisotropic-corners.md)
@@ -34,7 +28,12 @@ after rectification and the measurement pipeline's resampling and smoothing.
 It is not a raw sensor-space optical covariance. The scalar summary
 `sigma = det(S)**0.25` is the geometric mean of the principal standard
 deviations; it cannot preserve the blur's orientation at a nonparallel corner.
-No additional covariance is inferred when the matrix is absent.
+No additional covariance is inferred for corner fitting when the matrix is absent.
+The tracer can still use per-direction measured edge widths for a two-direction
+part and construct a matching covariance solely to blur its paper-shadow model.
+That construction does not identify the missing covariance cross term or supply
+the matrix to this corner model; corner and curve corrections keep one width.
+See [two-direction edge tracing](reference-sheet.md#3-segmentation-and-sub-pixel-edges).
 
 The public numerical helper has this call outline with caller-supplied geometry:
 
@@ -97,12 +96,12 @@ that the local unbounded corner describes a finite part with nearby edges,
 holes, walls, shadow or a different response curve.
 
 The radius fit keeps the centre constrained by its two tangent lines and uses
-the covariance-aware half-level model. It stops when the unhalved projected
-radius proposal moves less than `1e-6 * max(radius, sigma)`, retaining the current
-iterate. Larger proposals use a bounded backtracking check against the represented
-cost, with a `1e-16 * max(1, cost)` allowance. A small movement produced only by
-backtracking is not convergence; exhausting either budget remains unresolved.
-Accepted modelled fillets are excluded from the
+the covariance-aware half-level model. It first retains an already-resolved
+current iterate when the unhalved projected proposal meets the parameter-resolution
+criterion. Otherwise its bounded line search accepts a trial cost no greater than
+the current cost plus the inherited `1e-16 * max(1, cost)` allowance. This does
+not require strict decrease. Exhausting its iteration or line-search budget does
+not count as convergence. Accepted modelled fillets are excluded from the
 later generic curvature correction, so that correction is not applied twice.
 
 The reported radius spread still combines sampled residual noise with assumed
@@ -201,8 +200,8 @@ the scalar comparisons and before/after source hashes. All 48 predeclared checks
 passed, with no execution errors and unchanged bound source files.
 
 These are exact-input tests of the local infinite-corner model with supplied
-covariance and known tangent lines. The numerical seed is the true radius
-except in the sharp/small cases, which use half the scalar spread. Segmentation,
+covariance and known tangent lines. The numerical seed is `max(R, 0.5 σ)`: the true radius
+except in the sharp case (R = 0), which starts at half the scalar spread. Segmentation,
 line refitting, finite neighbouring boundaries and physical calibration are
 outside this study. Its quadrature comparisons are engineering evidence,
 rather than rigorous probability enclosures.
@@ -228,3 +227,10 @@ The reported spreads and sharp-resolution estimates were not independently
 qualified as uncertainty bounds. These cases supply no population rate or
 camera qualification. Historical scalar and photo tables in the reference-sheet
 guide retain their original conditions.
+
+### Near-parallel corners
+
+The classifier uses `abs(cross(d1,d2)) < sin(5 degrees)` to identify near-parallel
+lines. Opposite traversal selects the slot-cap path. The half-spacing radius
+is exact for parallel lines. A small taper can pass this heuristic without
+satisfying that geometric assumption.

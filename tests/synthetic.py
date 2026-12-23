@@ -288,12 +288,21 @@ def render(
     gradient=0.3,
     blur=1.0,
     noise=2.5,
+    dither=1.0,
     quality=90,
     tones=(106.0, 236.0, 48.0, 78.0),
     exif_focal_35mm=None,
     gamma=None,
     focal=None,
     distance=440.0,
+    shadow_kernel=None,
+    glare=0.0,
+    glare_px=20.0,
+    chromatic_px=0.0,
+    sharpen=0.0,
+    sharpen_px=1.0,
+    colours=None,
+    subsampling=None,
 ):
     """Returns (jpeg bytes, truth dict).
 
@@ -310,9 +319,38 @@ def render(
     `k2` is a second radial term for intentional camera-model mismatch. The
     production tracer estimates only k1. Coefficients use radius normalised by
     the image half-diagonal, not OpenCV's focal-length normalisation.
+    `shadow_kernel` replaces the shadow's default shape, the footprint moved (1.6, 1.9)
+    mm and blurred 2.2 mm, with another (`shadow_kernel_mm`); the tracer's own model of
+    the shadow is fitted, so tests need shapes it was not written for.
     `blur` is the sensor's Gaussian blur in photo pixels, or (x, y) for one that differs
     by direction, as a shaken camera's does, or (major, minor, degrees) for such a blur
     whose major axis is turned that far from x.
+    `noise` is the standard deviation, in saved levels, of the noise added to each colour
+    channel independently, and `dither` the width in saved levels of a uniform dither
+    added to each before the saved values are rounded. The channels are the saved grey
+    times (1, 0.97, 0.92). Built from one grey image and one noise draw, they had kept
+    those exact proportions, and JPEG's colour conversion rounded their small differences
+    alike at every edge: a 3.9 px edge read 0.02-0.03 px towards the paper, on noisy
+    photos too. Sensor noise is independent in each channel, and a sensor always has at
+    least the dither's.
+
+    Three optical effects of real cameras are off by default:
+    `glare` is the fraction of the light a lens scatters into a veiling glare, spread by
+    the long-tailed kernel a / (2 pi (r^2 + a^2)^1.5) with a = `glare_px` photo pixels
+    (ISO 9358 measures commercial lenses' veiling glare at about 1-10 %).
+    `chromatic_px` is lateral chromatic aberration: red magnified and blue shrunk about
+    the image centre so that each moves this many pixels at the image's corners, against
+    green; phones correct most of it in processing.
+    `sharpen` is an unsharp mask on the saved values, saved + sharpen (saved - G * saved)
+    with G a Gaussian of `sharpen_px`, as a phone's processing sharpens: it overshoots
+    either side of an edge.
+
+    `colours`, four saved sRGB colours (table, sheet, part top, wall), renders a part in
+    colour: each channel's scene takes its own tones, with the same texture, and the
+    channels are not tinted. `quality=None` saves a PNG, which is lossless; a JPEG keeps
+    Pillow's default 4:2:0 colour unless `subsampling` is given (0 for 4:4:4). A JPEG's
+    rounding of colour through Y'CbCr acts as a small tone curve where no noise dithers
+    it, so a noise-free JPEG is not a lossless photo.
     """
     if gamma is None:
         to_linear, to_saved = srgb_to_linear, linear_to_srgb
@@ -362,46 +400,76 @@ def render(
     paper = paper_tone + cv2.GaussianBlur(rng.normal(0, 3, shape).astype(np.float32), (0, 0), 2)
     metal = top_tone + cv2.GaussianBlur(rng.normal(0, 8, shape).astype(np.float32), (0, 0), 1.5)
     wall_tone = side_tone + cv2.GaussianBlur(rng.normal(0, 6, shape).astype(np.float32), (0, 0), 1.5)
-    cast = cv2.GaussianBlur(
-        cv2.warpAffine(bottom, np.float32([[1, 0, 1.6 * ppm], [0, 1, 1.9 * ppm]]), shape[::-1]),
-        (0, 0),
-        2.2 * ppm,
-    )
+    if shadow_kernel is None:
+        cast = cv2.GaussianBlur(
+            cv2.warpAffine(bottom, np.float32([[1, 0, 1.6 * ppm], [0, 1, 1.9 * ppm]]), shape[::-1]),
+            (0, 0),
+            2.2 * ppm,
+        )
+    else:
+        kernel = shadow_kernel_mm(shadow_kernel, ppm)
+        cast = cv2.filter2D(bottom.astype(np.float32), -1, kernel[::-1, ::-1], borderType=cv2.BORDER_CONSTANT)
+        cast /= max(float(cast.max()), 1e-9)
     # From here on everything is linear light. The shadow dims the paper. A pixel is
     # linear in its coverages (top is inside material, so material >= top): background
     # where neither covers it, wall where only the walls do, top face elsewhere. Uneven
     # light and vignetting scale the whole scene, and the optical blur follows.
-    table, paper, metal, wall_tone = (
-        to_linear(np.clip(surface, 0, 255)) for surface in (table, paper, metal, wall_tone)
-    )
-    paper = paper * (1 - shadow * cast)
-    background = table * (1 - sheet_a) + paper * sheet_a
-    scene = background * (1 - material) + wall_tone * (material - top) + metal * top
-    gx, gy = (xx - shape[1] / 2) / shape[1], (yy - shape[0] / 2) / shape[0]
-    scene *= (1 - gradient * (gx * 0.8 + gy * 0.6)) * (1 - 0.35 * (gx**2 + gy**2))
-    scene = cv2.GaussianBlur(scene.astype(np.float32), (0, 0), 0.8)
     w, h = size
     u, v = np.meshgrid(np.arange(w, dtype=np.float64) + 0.5, np.arange(h, dtype=np.float64) + 0.5)
     iu, iv = undistort_grid(u, v, k1, size, k2)
     den = floor_inv[2, 0] * iu + floor_inv[2, 1] * iv + floor_inv[2, 2]
     px = (floor_inv[0, 0] * iu + floor_inv[0, 1] * iv + floor_inv[0, 2]) / den
     py = (floor_inv[1, 0] * iu + floor_inv[1, 1] * iv + floor_inv[1, 2]) / den
-    image = cv2.remap(
-        scene,
-        ((px - x0) * ppm).astype(np.float32),
-        ((py - y0) * ppm).astype(np.float32),
-        cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_REFLECT,
-    )
-    if np.isscalar(blur) or len(blur) == 2:
-        blur_x, blur_y = (blur, blur) if np.isscalar(blur) else blur
-        image = cv2.GaussianBlur(image, (0, 0), blur_x, sigmaY=blur_y)
+
+    def photographed(table, paper, metal, wall_tone):
+        table, paper, metal, wall_tone = (
+            to_linear(np.clip(surface, 0, 255)) for surface in (table, paper, metal, wall_tone)
+        )
+        paper = paper * (1 - shadow * cast)
+        background = table * (1 - sheet_a) + paper * sheet_a
+        scene = background * (1 - material) + wall_tone * (material - top) + metal * top
+        gx, gy = (xx - shape[1] / 2) / shape[1], (yy - shape[0] / 2) / shape[0]
+        scene *= (1 - gradient * (gx * 0.8 + gy * 0.6)) * (1 - 0.35 * (gx**2 + gy**2))
+        scene = cv2.GaussianBlur(scene.astype(np.float32), (0, 0), 0.8)
+        image = cv2.remap(
+            scene,
+            ((px - x0) * ppm).astype(np.float32),
+            ((py - y0) * ppm).astype(np.float32),
+            cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_REFLECT,
+        )
+        if np.isscalar(blur) or len(blur) == 2:
+            blur_x, blur_y = (blur, blur) if np.isscalar(blur) else blur
+            image = cv2.GaussianBlur(image, (0, 0), blur_x, sigmaY=blur_y)
+        else:
+            image = cv2.filter2D(image, -1, rotated_gaussian(*blur), borderType=cv2.BORDER_REFLECT)
+        if glare > 0:
+            image = (1 - glare) * image + glare * _veil(image, glare_px)
+        return image
+
+    if colours is None:
+        image = photographed(table, paper, metal, wall_tone)
+        planes, tints = [image] * 3, (1.0, 0.97, 0.92)
     else:
-        image = cv2.filter2D(image, -1, rotated_gaussian(*blur), borderType=cv2.BORDER_REFLECT)
+        # Each channel's scene, with its own tones and the same texture.
+        planes = [
+            photographed(table + c[0] - table_tone, paper + c[1] - paper_tone, metal + c[2] - top_tone, wall_tone + c[3] - side_tone)
+            for c in zip(*colours)
+        ]
+        image, tints = planes[1], (1.0, 1.0, 1.0)
     # The camera saves through its tone curve; noise is added on the saved scale, where
-    # a processed photo's noise is roughly even across tones.
-    grey = np.clip(to_saved(image) + rng.normal(0, noise, image.shape), 0, 255)
-    rgb = np.dstack([grey, grey * 0.97, grey * 0.92]).astype(np.uint8)
+    # a processed photo's noise is roughly even across tones, independently in each
+    # colour channel as a sensor's is, and the saved values are rounded (they had been
+    # truncated, half a level low on average).
+    if chromatic_px:
+        planes = [_magnify(plane, scale) for plane, scale in zip(planes, _chromatic_scales(chromatic_px, size))]
+    saved_planes = [to_saved(plane) for plane in planes]
+    if sharpen > 0:
+        saved_planes = [p + sharpen * (p - cv2.GaussianBlur(p, (0, 0), sharpen_px)) for p in saved_planes]
+    rgb = np.dstack([
+        np.clip(np.rint(saved * tint + rng.normal(0, noise, image.shape) + dither * rng.uniform(-0.5, 0.5, image.shape)), 0, 255)
+        for saved, tint in zip(saved_planes, tints)
+    ]).astype(np.uint8)
     from PIL import Image
 
     picture = Image.fromarray(rgb)
@@ -409,7 +477,11 @@ def render(
     if exif_focal_35mm:
         exif.get_ifd(0x8769)[0xA405] = int(exif_focal_35mm)  # FocalLengthIn35mmFilm
     buffer = io.BytesIO()
-    picture.save(buffer, "JPEG", quality=quality, exif=exif.tobytes())
+    if quality is None:
+        picture.save(buffer, "PNG")
+    else:
+        extra = {} if subsampling is None else {"subsampling": subsampling}
+        picture.save(buffer, "JPEG", quality=quality, exif=exif.tobytes(), **extra)
     encoded = np.frombuffer(buffer.getvalue(), np.uint8)
     truth = {
         "k1": k1,
@@ -421,6 +493,52 @@ def render(
         "size": size,
     }
     return encoded.tobytes(), truth
+
+
+def _veil(image, a):
+    """`image` convolved with the veiling-glare kernel a / (2 pi (r^2 + a^2)^1.5), whose
+    integral over the plane is 1, by FFT on a zero-padded grid: light outside the frame
+    is not in the photo, so it adds none."""
+    h, w = image.shape
+    H, W = cv2.getOptimalDFTSize(2 * h), cv2.getOptimalDFTSize(2 * w)
+    y = np.fft.fftfreq(H, 1 / H)[:, None]
+    x = np.fft.fftfreq(W, 1 / W)[None, :]
+    kernel = a / (2 * np.pi * (x * x + y * y + a * a) ** 1.5)
+    kernel /= kernel.sum()
+    padded = np.zeros((H, W))
+    padded[:h, :w] = image
+    out = np.fft.irfft2(np.fft.rfft2(padded) * np.fft.rfft2(kernel), s=(H, W))[:h, :w]
+    return out.astype(np.float32)
+
+
+def _chromatic_scales(corner_px, size):
+    """Magnifications of red, green and blue about the image centre that move red out
+    and blue in by `corner_px` at the corners."""
+    half_diagonal = math.hypot(size[0], size[1]) / 2
+    d = corner_px / half_diagonal
+    return (1 + d, 1.0, 1 - d)
+
+
+def _magnify(image, scale):
+    """`image` magnified by `scale` about its centre (pixel centres at i + 0.5), resampled
+    in float64 with the Keys cubic kernel (a = -1/2) along each axis in turn.
+    `cv2.remap`'s cubic, with its 1/32 px positions and a = -3/4, moved a point 0.6 % of
+    the way from the centre 4 % short of its place."""
+    if scale == 1.0:
+        return image
+    out = np.asarray(image, np.float64)
+    for axis in (1, 0):
+        n = out.shape[axis]
+        source = n / 2 + (np.arange(n) + 0.5 - n / 2) / scale - 0.5
+        base = np.floor(source).astype(int)
+        f = source - base
+        taps = []
+        for k, x in zip((-1, 0, 1, 2), (1 + f, f, 1 - f, 2 - f)):
+            weight = np.where(x <= 1, 1.5 * x**3 - 2.5 * x**2 + 1, -0.5 * x**3 + 2.5 * x**2 - 4 * x + 2)
+            index = np.clip(base + k, 0, n - 1)
+            taps.append(np.take(out, index, axis=axis) * (weight[None, :] if axis == 1 else weight[:, None]))
+        out = sum(taps)
+    return out.astype(np.float32)
 
 
 def _flat_photo(table, paper, regions, ppm, blur):
@@ -513,6 +631,30 @@ def measure(profile):
         other.append(entry)
     circles.sort(key=lambda c: c["diameter"])
     return circles, other
+
+
+def shadow_kernel_mm(spec, ppm):
+    """A normalised shadow kernel on the scene grid (`ppm` per mm): the light reaching a
+    point of paper is reduced by the part's footprint convolved with it. `spec` is a
+    list of (kind, dx, dy, size, weight) terms in mm: "disc" (a lamp's uniform penumbra
+    of that radius), "gauss" (that standard deviation) and "bar" (a long light: a
+    segment of that length along x, 0.5 mm wide), each centred at (dx, dy)."""
+    reach = max(abs(dx) + abs(dy) + 3 * size for _, dx, dy, size, _ in spec) + 1
+    r = int(np.ceil(reach * ppm))
+    yy, xx = (np.mgrid[-r : r + 1, -r : r + 1] + 0.0) / ppm
+    kernel = np.zeros_like(xx)
+    for kind, dx, dy, size, weight in spec:
+        u, v = xx - dx, yy - dy
+        if kind == "disc":
+            part = np.clip(size - np.hypot(u, v) + 0.5 / ppm, 0, 1.0 / ppm) * ppm
+        elif kind == "gauss":
+            part = np.exp(-0.5 * (u * u + v * v) / size**2)
+        elif kind == "bar":
+            part = ((np.abs(u) <= size / 2) & (np.abs(v) <= 0.25)).astype(float)
+        else:
+            raise ValueError(kind)
+        kernel += weight * part / part.sum()
+    return (kernel / kernel.sum()).astype(np.float32)
 
 
 def feature_errors(profile):

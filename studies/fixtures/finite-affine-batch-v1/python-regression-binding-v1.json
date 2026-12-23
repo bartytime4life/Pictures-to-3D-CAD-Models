@@ -648,8 +648,8 @@
       "tests": "943",
       "time": "555.750",
       "timestamp": "2026-11-12T17:56:37.853305-06:00",
-      "hostname": "devil"
+      "hostname": "localhost"
     }
   ],
-  "junit_sha256": "c61918d008c729cd1efef0e72666111c396ac63494263d085ec4d9c1efa4ae3e"
+  "junit_sha256": "bc94e9ef5318870adef6d6ede96254b0f07f7839399674f68dea116ee33231b3"
 }

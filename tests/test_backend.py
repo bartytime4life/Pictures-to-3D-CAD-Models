@@ -206,6 +206,36 @@ def test_camera_mpo_jpeg_uses_its_primary_image(client):
     assert len(result["profile"]["holes"]) == 1
 
 
+def test_the_decoder_notes_a_jpeg_whose_colour_is_at_half_resolution():
+    """A JPEG that stores its colour at half resolution (4:2:0 or 4:2:2), as phones save
+    them, or a lossy WebP is marked for the sheet trace (backend.chroma); a 4:4:4 JPEG,
+    a PNG, a lossless WebP and a camera MPO's 4:2:0 primary image are told apart."""
+    image = plate()
+    for options, expected in (({"subsampling": 2}, True), ({"subsampling": 1}, True), ({"subsampling": 0}, False)):
+        decoded, _ = tracing.decode_with_pillow(encoded(image, "JPEG", quality=90, **options), [])
+        assert decoded.info["chroma_subsampled"] is expected
+    decoded, _ = tracing.decode_with_pillow(encoded(image, "PNG"), [])
+    assert decoded.info["chroma_subsampled"] is False
+    mpo = encoded(image, "MPO", save_all=True, append_images=[image.resize((160, 120))])
+    assert tracing.decode_with_pillow(mpo, [])[0].info["chroma_subsampled"] is True
+    # A lossy WebP is VP8, always 4:2:0 with BT.601's luma; a lossless one is VP8L. With
+    # transparency the image chunk follows a VP8X header and an alpha chunk.
+    assert tracing.decode_with_pillow(encoded(image, "WEBP", quality=90), [])[0].info["chroma_subsampled"] is True
+    assert tracing.decode_with_pillow(encoded(image, "WEBP", lossless=True), [])[0].info["chroma_subsampled"] is False
+    translucent = image.convert("RGBA")
+    translucent.putalpha(200)
+    assert tracing.decode_with_pillow(encoded(translucent, "WEBP", quality=90), [])[0].info["chroma_subsampled"] is True
+
+
+def test_the_heic_decoder_reports_how_its_colour_is_stored():
+    """An HEIC's chroma and colour matrix reach the sheet trace (backend.chroma): the
+    fixtures, written at 4:2:0 with matrix 6 (BT.601), are marked with BT.601's luma."""
+    for name in ("plain.heic", "orientation6.heic"):
+        image, _ = heic.decode((FIXTURES / name).read_bytes(), tracing.MAX_PIXELS, tracing.MIN_SIDE)
+        assert image.info["chroma_subsampled"] is True
+        assert image.info["luma_weights"] == pytest.approx((0.299, 0.587, 0.114))
+
+
 def test_animated_png_is_still_rejected(client):
     blank = Image.new("RGB", (500, 360), "white")
     response = trace(client, encoded(plate(), save_all=True, append_images=[blank]))
@@ -847,3 +877,62 @@ def test_clear_models_removes_completed_jobs_and_refuses_during_build(
             assert (await http.delete("/api/models")).json() == {"deleted": 0}
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "/api/library/photos/{n}"),
+        ("GET", "/api/library/photos/{n}/preview"),
+        ("GET", "/api/library/photos/{n}/original"),
+        ("GET", "/api/library/photos/{n}/similar"),
+        ("DELETE", "/api/library/photos/{n}"),
+        ("DELETE", "/api/library/folders/{n}"),
+        ("GET", "/api/library/photos?group={n}"),
+        ("GET", "/api/library/photos?dup={n}"),
+        ("GET", "/api/library/photos?offset={n}"),
+        ("GET", "/api/library/groups?offset={n}"),
+    ],
+)
+def test_library_identifiers_beyond_sqlite_integers_are_refused_not_500(client, method, path):
+    # SQLite integers are 64-bit: a larger one made its driver raise OverflowError.
+    response = client.request(method, path.format(n=2**63))
+    assert response.status_code == 422
+    assert "9223372036854775807" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("host", "allowed"),
+    [
+        ("127.0.0.1:8000", True),
+        ("[::1]:8000", True),
+        ("192.168.1.20:8000", True),
+        ("localhost:8000", True),
+        ("cad-workstation:8000", True),
+        ("cad-workstation.local:8000", True),
+        ("app.localhost", True),
+        ("attacker.example:8000", False),
+        ("evil.example.com", False),
+        ("", False),
+    ],
+)
+def test_photo_library_refuses_rebound_host_names(client, monkeypatch, host, allowed):
+    # A page on a DNS name re-pointed at this computer sends its own name as Host; the
+    # photo library (the user's photos and folder paths) must not answer it.
+    monkeypatch.delenv("PICAD_ALLOWED_HOSTS", raising=False)
+    assert api.library_host_allowed(host) is allowed
+    response = client.get("/api/library/export?format=csv", headers={"host": host})
+    assert (response.status_code == 403) is not allowed, response.text
+    if not allowed:
+        assert "PICAD_ALLOWED_HOSTS" in response.json()["detail"]
+
+
+def test_photo_library_host_allow_list_and_other_routes(client, monkeypatch):
+    monkeypatch.setenv("PICAD_ALLOWED_HOSTS", "cad.example.org, other.example")
+    assert client.get("/api/library", headers={"host": "cad.example.org"}).status_code == 200
+    assert client.get("/api/library", headers={"host": "third.example"}).status_code == 403
+    monkeypatch.setenv("PICAD_ALLOWED_HOSTS", "*")
+    assert client.get("/api/library", headers={"host": "third.example"}).status_code == 200
+    # Only the library is fenced; the rest of the API works behind any forwarded name.
+    monkeypatch.delenv("PICAD_ALLOWED_HOSTS")
+    assert client.get("/api/printers", headers={"host": "forwarded.example.dev"}).status_code == 200

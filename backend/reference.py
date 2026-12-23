@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import io
+import itertools
 import math
 
 import cv2
@@ -25,7 +26,7 @@ from pydantic import ValidationError
 from shapely.errors import GEOSException
 from shapely.geometry import LineString, Polygon
 
-from . import edges, fitting, sheet, tone
+from . import chroma, edges, fitting, shadow, sheet, tone
 from .circular_joins import JoinConstructionError
 from .models import Profile
 
@@ -92,6 +93,146 @@ def _segments_for(points, prims, tolerance_px, join_notices=None, boundary="boun
             "Review those edges and measure critical curves in CAD."
         )
     return [("line", vertices[k], vertices[(k + 1) % len(vertices)]) for k in range(len(vertices))], False
+
+
+# Beside a fitted shadow at least shadow.NOTICEABLE_DEPTH deep, a coloured part's edges
+# are rebuilt from the luma only under a blur of at most this (_rebuilt_from_luma).
+COLOUR_SHADOW_BLUR_MM = 0.5
+COLOUR_REBUILT = (
+    "The photo stores colour at half the resolution of brightness, as most phone JPEGs do, which moves a coloured part's edges into it; they were measured from the photo's full-resolution brightness instead."
+)
+COLOUR_KEPT = (
+    "The photo stores colour at half the resolution of brightness, which can move a coloured part's edges slightly into it. A shadow beside the part kept them from being measured from its full-resolution brightness; even light from above avoids that."
+)
+
+
+def _rebuilt_from_luma(rgb, rectified, measured, mask, rings, sigma, weights, geometry, luma_weights=None):
+    """(the measurement image rebuilt from the photo's luma, or None; a note or None) for
+    a JPEG or HEIC whose colour is at half resolution (backend.chroma). `luma_weights`
+    are the photo's luma (an HEIC's by its colour matrix; JPEG's by default).
+
+    The part's and the paper's colours are the medians of the rectified photo beyond
+    chroma.BAND_SIGMAS sigma + 2 px of the classified part, the paper's within 3 mm
+    beyond that. Nothing is rebuilt when their hues are alike (chroma.different_hues):
+    the test renderer's tinted grey part differs from its paper by 0.022, real coloured
+    parts by 0.5-4.3. The paper's light is the shadow model's, so there must be one.
+    Within about two blur widths of a shadowed edge the paper's light cannot be measured,
+    and the model's guess there is what the rebuild uses. Beside the renderer's shadow,
+    which takes 25 % of the light, the rebuild helped seven of eight rendered photos
+    under a blur of 0.29 mm and all four under 0.48 mm (a green part on a grey card
+    144 -> 24 um and 146 -> 62 um summed, seeds 201-206), but under 0.70 mm a green
+    part went 111 -> 124 um. Beside a fitted
+    shadow at least shadow.NOTICEABLE_DEPTH deep, therefore, it is used only under a
+    blur of at most COLOUR_SHADOW_BLUR_MM."""
+    matrix, k1, plane, ppm = geometry
+    inside = mask > 0
+    band = chroma.BAND_SIGMAS * float(sigma) + 2.0
+    d_in = cv2.distanceTransform(inside.astype(np.uint8), cv2.DIST_L2, 5)
+    d_out = cv2.distanceTransform((~inside).astype(np.uint8), cv2.DIST_L2, 5)
+    part_px = inside & (d_in > band)
+    paper_px = ~inside & (d_out > band) & (d_out < band + 3 * ppm)
+    if not part_px.any() or not paper_px.any():
+        return None, None
+    linear = tone.linear_from_encoded(rectified)
+    part = chroma.chromaticity(np.median(linear[part_px], axis=0), weights)
+    paper = chroma.chromaticity(np.median(linear[paper_px], axis=0), weights)
+    if not chroma.different_hues(part, paper):
+        return None, None
+    light = next((ring.get("paper_light") for ring in rings if ring.get("paper_light")), {})
+    model = next((ring.get("paper_model") for ring in rings if ring.get("paper_model") is not None), None)
+    shaded = light.get("depth", 1.0) >= shadow.NOTICEABLE_DEPTH
+    if model is None or (shaded and sigma / ppm > COLOUR_SHADOW_BLUR_MM):
+        return None, COLOUR_KEPT
+    luma_weights = chroma.LUMA_601 if luma_weights is None else luma_weights
+    luma = sheet.rectify_gray(chroma.luma(rgb, luma_weights), matrix, k1, plane, ppm)
+    rebuilt = chroma.rebuild(measured, luma, mask, sigma, part, paper, weights, model.blurred, luma_weights)
+    return (None, None) if rebuilt is None else (rebuilt, COLOUR_REBUILT)
+
+
+def _carried_covariance(camera_blur, jacobian):
+    """A function of a plane point giving the photo's blur carried there by the sheet's
+    Jacobian (edges._camera_blur), s0 I + J S J', or None without one. On a tilted photo
+    it differs across the part: a hole on the side of the sheet nearer the camera is
+    blurred wider on the plane than one on the far side."""
+    if camera_blur is None or jacobian is None:
+        return None
+    s0 = edges.MEASUREMENT_SMOOTHING_PX**2
+
+    def covariance_at(centre):
+        j = jacobian(np.asarray(centre, float)[None, :])[0]
+        return s0 * np.eye(2) + j @ camera_blur @ j.T
+
+    return covariance_at
+
+
+def _local_curvature_sigma(camera_blur, jacobian):
+    """The blur's isotropic equivalent for a curve centred at a plane point, det(S)^(1/4)
+    of the blur carried there (_carried_covariance), or None without one: blur draws a
+    circle of radius R in by about sqrt(det S) / (2R) (edges._measure_blur)."""
+    covariance_at = _carried_covariance(camera_blur, jacobian)
+    if covariance_at is None:
+        return None
+    return lambda centre: float(np.linalg.det(covariance_at(centre)) ** 0.25)
+
+
+def _trace_unresolved_corners(prims):
+    """Make each arc whose blur model is unresolved, between two fitted lines, a traced
+    corner: placed tangent to both at its fitted radius, with no blur correction, so
+    the boundary assembles, and later replaced by its traced points
+    (_traced_corner_segments). Returns False, changing nothing, when any unresolved
+    primitive is not such an arc or its corner has no tangent frame.
+
+    A corner whose support mixes the top and bottom edges of a part traced with a
+    thickness, under a blur that differs by direction, has no Gaussian model: its
+    radius is withheld. Before, so was the whole boundary, kept as a traced outline, and
+    its straight edges were then read from their noisiest points: the 4 mm plate's
+    outline, 22° under 1 x 3 px, 0.051-0.088 mm off, where each edge's mean lay
+    within 0.016 mm of its true place.
+    """
+    count = len(prims)
+    frames = {}
+    for k, p in enumerate(prims):
+        if not p.data.get("blur_unresolved"):
+            continue
+        before, after = prims[k - 1], prims[(k + 1) % count]
+        if p.kind != "arc" or before.kind != "line" or after.kind != "line" or count < 3:
+            return False
+        frame = fitting.fillet_frame(before, after, p.data["c"], p.data["r"])
+        if frame is None:
+            return False
+        frames[k] = frame
+    for k, (c0, v) in frames.items():
+        data = prims[k].data
+        data.pop("blur_unresolved")
+        data.update(fillet=(tuple(c0), tuple(v)), blur_correction_withheld=True, traced_corner=True)
+    return bool(frames)
+
+
+def _traced_corner_segments(points, prims, segs):
+    """Segments with each traced corner's arc replaced by the traced points between its
+    two ends, in order, and how many lines those are; None when the segments do not
+    follow the primitives one to one."""
+    if len(segs) != len(prims):
+        return None
+    out, traced = [], 0
+    for p, seg in zip(prims, segs):
+        if not p.data.get("traced_corner"):
+            out.append(seg)
+            continue
+        if seg[0] != "arc":
+            return None
+        start, end = np.asarray(seg[1], float), np.asarray(seg[-1], float)
+        chord = end - start
+        length = float(chord @ chord)
+        source = fitting.span_points(points, *p.span)
+        if length <= 0 or len(source) == 0:
+            return None
+        along = (source - start) @ chord / length
+        between = source[(along > 0) & (along < 1)]
+        path = [start, *between, end]
+        out.extend(("line", a, b) for a, b in itertools.pairwise(path))
+        traced += len(path) - 1
+    return out, traced
 
 
 def _geometric_source_polyline(points, prims, tolerance_px):
@@ -191,6 +332,33 @@ class _Transform:
         return (float(p[0]), float(p[1]))
 
 
+# A thick part's hole is seen as the overlap of its bottom outline and its enlarged top
+# outline, with a corner where they cross: where its support switches between the top
+# and bottom edges. The blur rounds that corner. On the rendered 4 mm plate tilted 22°
+# under a 1 x 3 px blur, points 15-35° round a 6 mm hole from each switch, 2-3 sigma of
+# arc, lay 0.6-1.5 px inside it, which put the hole 0.41-0.47 px RMS off its circle
+# against a 0.41 px gate. The circle is fitted and tested without them.
+SWITCH_CORNER_SIGMAS = 3.0
+
+
+def _off_switch_corners(ring, sigma):
+    """A mask over a thick part's ring of the points farther than SWITCH_CORNER_SIGMAS
+    blur widths from every switch between top and bottom support, or None where the ring
+    has no switch, or the mask would leave fewer than half its points."""
+    scales = ring.get("blur_scales")
+    if scales is None or sigma <= 0:
+        return None
+    top = np.asarray(scales) != 1.0
+    if top.all() or not top.any():
+        return None
+    points = ring["points"]
+    switches = np.flatnonzero(top != np.roll(top, 1))
+    corners = 0.5 * (points[switches] + points[switches - 1])
+    distance = np.linalg.norm(points[:, None, :] - corners[None, :, :], axis=2).min(axis=1)
+    keep = distance > SWITCH_CORNER_SIGMAS * sigma
+    return keep if keep.sum() >= max(0.5 * len(points), 8) else None
+
+
 def _refine_walls(g, rings, camera, thickness_mm, sigma, ppm):
     """Each ring's points with the edges that show a narrow side wall refined by the
     two-step model (edges.two_step_refine), before the parallax correction, with their
@@ -201,6 +369,10 @@ def _refine_walls(g, rings, camera, thickness_mm, sigma, ppm):
     if sigma <= 0:
         return [(ring["points"].copy(), edges.material_normals(ring["points"] / ppm, ring["outer"])) for ring in rings], notes
     ratio = camera["height_mm"] / (camera["height_mm"] - thickness_mm)
+    # Where the shadow model was used, its light's variation is taken out of the wall
+    # profiles' paper side too (edges._wall_tone_parabolas).
+    paper_model = next((r["paper_model"] for r in rings if r.get("paper_model") is not None), None)
+    shaded = {} if paper_model is None else {"light": paper_model}
     # Bottom-edge silhouette points have the visible wall on their material side, a
     # band (ratio - 1) |(p - N) . n| wide. A single mid-level crossing is biased into
     # the material by up to 0.2 sigma for bands of 1-3 sigma (edges.two_step_refine).
@@ -226,7 +398,7 @@ def _refine_walls(g, rings, camera, thickness_mm, sigma, ppm):
     wall_tone = None
     if len(wide_points) >= 30:
         _, tones = edges.two_step_refine(
-            g, wide_points, np.vstack([w[1] for w in wide]), np.concatenate([w[2] for w in wide]), np.concatenate([w[3] for w in wide])
+            g, wide_points, np.vstack([w[1] for w in wide]), np.concatenate([w[2] for w in wide]), np.concatenate([w[3] for w in wide]), **shaded
         )
         wall_tone = float(np.median(tones))
     else:
@@ -236,7 +408,7 @@ def _refine_walls(g, rings, camera, thickness_mm, sigma, ppm):
         pooled = sum(len(p[0]) for p in pool)
         if pooled >= 30:
             wall_tone = edges.pooled_wall_tone(
-                g, np.vstack([p[0] for p in pool]), np.vstack([p[1] for p in pool]), np.concatenate([p[2] for p in pool]), np.concatenate([p[3] for p in pool])
+                g, np.vstack([p[0] for p in pool]), np.vstack([p[1] for p in pool]), np.concatenate([p[2] for p in pool]), np.concatenate([p[3] for p in pool]), **shaded
             )
         if wall_tone is not None:
             notes.append(
@@ -255,14 +427,17 @@ def _refine_walls(g, rings, camera, thickness_mm, sigma, ppm):
         points = ring["points"].copy()
         if wall_tone is not None and narrow.any():
             moved, _ = edges.two_step_refine(
-                g, points[narrow], normals[narrow], band[narrow], spread[narrow], wall_tone=wall_tone
+                g, points[narrow], normals[narrow], band[narrow], spread[narrow], wall_tone=wall_tone, **shaded
             )
             points[narrow] += weight[narrow, None] * (moved - points[narrow])
         refined.append((points, normals))
     return refined, notes
 
 
-def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, focal_35mm, snap, notices):
+def trace_on_sheet(
+    rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, focal_35mm, snap, notices, chroma_subsampled=False,
+    luma_weights=None,
+):
     size_mm = sheet_size(reference, sheet_mm)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     size = (gray.shape[1], gray.shape[0])
@@ -274,10 +449,23 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
     except sheet.SheetError as exc:
         raise ReferenceError_(str(exc), sheet_missing=True) from exc
     k1, before, after = sheet.estimate_k1(found, size)
-    matrix, plane, _ = sheet.homography(found, k1, size, size_mm)
+    axis = {}
+    try:
+        matrix, plane, _ = sheet.homography(
+            found, k1, size, size_mm, focal_35mm=focal_35mm, diagnostics=axis
+        )
+    except sheet.SheetError as exc:
+        # A detected sheet with unresolved metric axes must not silently become
+        # an ordinary trace, even when missing-sheet fallback was requested.
+        raise ReferenceError_(str(exc), sheet_missing=False) from exc
     # Independent check of the stated sheet size: its proportions (not its scale) are
     # measurable from the photo (sheet.aspect_ratio_check).
-    focal = sheet.orthogonal_focal(matrix, size) or sheet.camera_pose(matrix, size, focal_35mm)["focal_px"]
+    focal = sheet.orthogonal_focal(matrix, size)
+    aspect_source = "sheet"
+    if focal is None:
+        aspect_camera = sheet.camera_pose(matrix, size, focal_35mm)
+        focal = aspect_camera["focal_px"]
+        aspect_source = aspect_camera["focal_source"]
     aspect = sheet.aspect_ratio_check(matrix, size, focal)
     ppm, native = sheet.choose_ppm(matrix, plane)
     if native < 1.0:
@@ -292,17 +480,86 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
         )
         weights = edges.measurement_weights(rectified, mask, ppm)
         # The measurement image: exact resampling of the linear-light mix.
-        g = cv2.GaussianBlur(
-            sheet.rectify_gray(tone.linear_mix(rgb, weights), matrix, k1, plane, ppm), (0, 0), 0.7
+        measured = sheet.rectify_gray(tone.linear_mix(rgb, weights), matrix, k1, plane, ppm)
+        g = cv2.GaussianBlur(measured, (0, 0), edges.MEASUREMENT_SMOOTHING_PX)
+        # The fourth argument, shadow_free_blur, is positional: tests stand in for this
+        # call. A part traced with a thickness takes the shadow-free blur too, now that
+        # its wall model takes the shadow's light out of its profiles (_refine_walls);
+        # glare removal stays off for it (its walls are brighter than its top). The
+        # sixth argument reads a narrow opening's paper short of its far edge, for a
+        # thick part's holes only (edges.subpixel_rings' bounded_openings). The seventh
+        # measures the step's tail rather than taking the Gaussian's; a thick part's
+        # profiles cross its wall, so it keeps the Gaussian. The eighth carries the
+        # photo's blur to each point by the sheet's local Jacobian (edges._camera_blur);
+        # a thick part's edges lie off the sheet's plane, so it keeps one blur.
+        jacobian = None if thickness_mm else (lambda points: sheet.photo_to_plane_jacobian(matrix, k1, size, ppm, points))
+        rings, sigma, tiny = edges.subpixel_rings(
+            mask, g, ppm, True, not thickness_mm, bool(thickness_mm), not thickness_mm, jacobian
         )
-        rings, sigma, tiny = edges.subpixel_rings(mask, g, ppm)
+        # A coloured part in a JPEG whose colour is at half resolution: its edges are
+        # measured again from the light rebuilt from the full-resolution luma
+        # (_rebuilt_from_luma). Not for a part traced with a thickness, whose walls are a
+        # third colour.
+        colour_note = None
+        if chroma_subsampled and not thickness_mm and sigma > 0:
+            rebuilt, colour_note = _rebuilt_from_luma(
+                rgb, rectified, measured, mask, rings, sigma, weights, (matrix, k1, plane, ppm), luma_weights
+            )
+            if rebuilt is not None:
+                g = cv2.GaussianBlur(rebuilt, (0, 0), edges.MEASUREMENT_SMOOTHING_PX)
+                rings, sigma, tiny = edges.subpixel_rings(mask, g, ppm, True, True, False, True, jacobian)
     except edges.EdgeError as exc:
         raise ReferenceError_(str(exc), sheet_missing=True) from exc
     notes = list(seg_notes)
-    spreads = np.concatenate([ring.get("sigma_n", np.full(len(ring["points"]), sigma)) for ring in rings])
+    axis_notes = []
+    if axis.get("axis_corrected"):
+        axis_notes.append(
+            "Perspective makes the sheet's long edges look shorter in this photo; "
+            "their physical direction was resolved before setting scale."
+        )
+    if axis.get("axis_source") in {"focal-range", "aspect-feasibility"}:
+        axis_notes.append(
+            "Sheet orientation uses the chosen sheet proportions and a supported "
+            "range of camera lenses; "
+            "verify a separate part dimension with a measurement."
+        )
+    notes.extend(axis_notes)
+    if colour_note:
+        notes.append(colour_note)
+    # The note is about the blur's direction: each edge's width carried across the sheet
+    # by perspective (edges._camera_blur) differs by place as well, and that is not it.
+    spreads = np.concatenate([
+        ring.get("sigma_direction", ring.get("sigma_n", np.full(len(ring["points"]), sigma))) for ring in rings
+    ])
     if spreads.max() > edges.DIRECTIONAL_RATIO * spreads.min():
         notes.append(
             f"The edge blur differs by direction, from {spreads.min() / ppm:.3f} mm across the sharpest edges to {spreads.max() / ppm:.3f} mm across the softest, as a shaken camera's does; each edge was measured with its own. A steadier photo is sharper."
+        )
+    light = next((ring.get("paper_light") for ring in rings if ring.get("paper_light")), {})
+    # A part traced with a thickness shows a wall, brighter than its top, beside parts of
+    # its outline.
+    glare = not thickness_mm and light.get("part_rise", 0) >= edges.GLARE_RISE
+    if light.get("used") and light.get("depth", 0) >= shadow.NOTICEABLE_DEPTH:
+        notes.append(
+            f"A soft shadow beside the part takes up to {100 * light['depth']:.0f} % of the paper's light; it was fitted from the paper all round, and each edge was placed against the shadowed light."
+        )
+        # Under glare the paper's dip all round is the glare's own (below).
+        if not glare and light.get("edge_rise_balance", 0) >= shadow.CONTACT_BALANCE and light.get("edge_rise_top", 0) >= shadow.CONTACT_RISE:
+            hidden_mm = (shadow.TRACED_FIT[1] * sigma + 1.5) / ppm
+            notes.append(
+                f"The shadow lies against nearly all of the part's edges, as light from all round casts it. Within about {hidden_mm:.1f} mm of an edge, at this photo's blur, a shadow cannot be measured, and one deepest at the edge reads as the edge moved outward. Light from well above and sharp focus reduce it."
+            )
+    elif "excess" in light and not light.get("used") and light.get("depth", 0) >= shadow.NOTICEABLE_DEPTH:
+        notes.append(
+            "A shadow beside the part has an edge sharper than its fitted model can follow, so edges were placed against a straight-line paper level there and may read a little outward. Soft, even light is better."
+        )
+    if light.get("glare"):
+        notes.append(
+            f"Light scattered in the lens (veiling glare), about {100 * light['glare']:.0f} % of it spread over about {light['glare_mm']:.1f} mm, was fitted to the part's own light and taken out before the edges were placed. A clean lens, a hood and no bright light near the frame reduce it."
+        )
+    elif glare:
+        notes.append(
+            f"The part's own light rises towards its outline, by {100 * light['part_rise']:.1f} % of its contrast: light scattered in the lens (veiling glare) brightens the part beside the paper and dims the paper beside it, moving edges into the part. A clean lens, a hood and no bright light near the frame reduce it."
         )
     if weights != tone.LUMINANCE:
         notes.append(
@@ -310,14 +567,22 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
             f" (red {weights[0]:.0%}, green {weights[1]:.0%}, blue {weights[2]:.0%}). Colour detail is coarser than brightness in a compressed photo."
         )
     stated = plane[0] / plane[1]
+    aspect_basis = (
+        f" Using an assumed {sheet.DEFAULT_FOCAL_35MM:g} mm-equivalent lens; "
+        "this is not an independent camera calibration."
+        if aspect_source == "assumed"
+        else ""
+    )
     if abs(aspect - 1) > 0.01:
         notes.append(
             f"The sheet's proportions in the photo differ from the chosen size by {100 * (aspect - 1):+.1f} %"
             f" (width : height measured {stated * aspect:.3f}, chosen {stated:.3f}). Check the sheet choice or its measured size; every dimension scales with it."
+            + aspect_basis
         )
     else:
         notes.append(
             f"Sheet proportions check: the photo matches the chosen sheet within {100 * abs(aspect - 1):.2f} %."
+            + aspect_basis
         )
     camera = None
     if thickness_mm:
@@ -343,9 +608,17 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
                 refined, wall_notes = _refine_walls(g, rings, camera, thickness_mm, sigma, ppm)
         notes.extend(wall_notes)
         for ring, (points, normals) in zip(rings, refined):
-            corrected, top = edges.correct_thickness(
-                points / ppm, normals, camera["nadir_mm"], camera["height_mm"], thickness_mm
+            # The wall's vertical edges, where support switches between the top and
+            # bottom edges, are dropped (edges.correct_silhouette).
+            corrected, top, keep = edges.correct_silhouette(
+                points / ppm, normals, camera["nadir_mm"], camera["height_mm"], thickness_mm, ring["outer"]
             )
+            if keep.sum() < 8:
+                keep[:] = True
+            corrected, top = corrected[keep], top[keep]
+            for key in ("sigma_n", "support_indices"):
+                if key in ring:
+                    ring[key] = ring[key][keep]
             ring["points"] = corrected * ppm
             # The blur was measured before the piecewise thickness map. A corner
             # wholly formed by the top edge has its covariance scaled by alpha²;
@@ -355,8 +628,9 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
             if "support" in ring:
                 support = ring["support"] / ppm
                 support_normals = edges.material_normals(support, ring["outer"])
-                ring["support"], _ = edges.correct_thickness(
-                    support, support_normals, camera["nadir_mm"], camera["height_mm"], thickness_mm
+                # The support keeps every point: support_indices pair the points with it.
+                ring["support"], _, _ = edges.correct_silhouette(
+                    support, support_normals, camera["nadir_mm"], camera["height_mm"], thickness_mm, ring["outer"]
                 )
                 ring["support"] *= ppm
         if camera["focal_source"] == "assumed":
@@ -382,6 +656,7 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
         prims = fitting.fit_ring(
             ring["points"], tolerance_px, min_line_px,
             support_points=ring.get("support"), support_error=support_error,
+            circle_points=_off_switch_corners(ring, sigma),
         )
         if prims and ring.get("covariance") is not None and not Polygon(ring["points"]).is_valid:
             source_fit = _geometric_source_polyline(ring["points"], prims, tolerance_px)
@@ -403,6 +678,9 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
                 fitting.refit_lines(
                     ring["points"], prims, margin=3 * spread, blur_scales=ring.get("blur_scales")
                 )
+                # The blur carried to each cap and fillet where there is one; the call
+                # is otherwise as it was (tests stand in for fit_fillets).
+                carried = _carried_covariance(ring.get("camera_blur"), jacobian)
                 fitting.fit_fillets(
                     ring["points"],
                     prims,
@@ -410,11 +688,18 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
                     sigma,
                     covariance,
                     blur_scales=ring.get("blur_scales"),
+                    **({} if carried is None else {"covariance_at": carried}),
                 )
     unresolved = 0
+    traced_corners = 0
     geometric_recoveries = {}
     for index, (ring, prims) in enumerate(fitted):
         if prims and any(p.data.get("blur_unresolved") for p in prims):
+            # An unresolved corner between two fitted edges is kept as its traced points
+            # and the edges stay fitted (_trace_unresolved_corners).
+            if id(ring) not in source_fits and _trace_unresolved_corners(prims):
+                traced_corners += sum(bool(p.data.get("traced_corner")) for p in prims)
+                continue
             # Unsupported piecewise frames or an unresolved directional model must
             # not pass through scalar blur correction or radius equalisation.
             fitted[index] = (ring, None)
@@ -422,8 +707,14 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
             if id(ring) in source_fits:
                 geometric_recoveries[id(ring)] = source_fits[id(ring)]
     blur_notes = []
-    if unresolved:
+    if unresolved or traced_corners:
         parts = ["A corner radius could not be determined."]
+        if traced_corners:
+            parts.append(
+                "One corner was kept as traced, between fitted edges."
+                if traced_corners == 1
+                else f"{traced_corners} corners were kept as traced, between fitted edges."
+            )
         traced_count = unresolved - len(geometric_recoveries)
         if traced_count:
             parts.append(
@@ -449,7 +740,11 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
     )
     for ring, prims in fitted:
         if prims:
-            fitting.correct_blur(prims, sigma, blur_scales=ring.get("blur_scales"))
+            sigma_at = _local_curvature_sigma(ring.get("camera_blur"), jacobian)
+            fitting.correct_blur(
+                prims, sigma, blur_scales=ring.get("blur_scales"),
+                **({} if sigma_at is None else {"sigma_at": sigma_at}),
+            )
     if snap:
         fitting.equalise_radii(rings_prims, scale=1 / ppm, unit="mm")
     polyline_px = POLYLINE_TOLERANCE_MM.get(detail, 0.05) * ppm
@@ -481,11 +776,27 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
             # An arc whose three points are collinear (one that closes on itself after a
             # zero-length line, seen on a badly blurred hole) describes nothing.
             polygon = None
+        traced_lines = 0
+        if analytic and prims and any(p.data.get("traced_corner") for p in prims):
+            segs = _traced_corner_segments(ring["points"], prims, segs)
+            if segs is not None:
+                segs, traced_lines = segs
+            if segs is None:
+                segs, analytic = _segments_for(ring["points"], None, polyline_px)
+            else:
+                try:
+                    polygon = Polygon(fitting.sample_segments(segs, 0.01 * ppm))
+                except ValueError:
+                    polygon = None
         if analytic and (polygon is None or not polygon.is_valid or polygon.area <= 0):
             segs, analytic = _segments_for(ring["points"], None, polyline_px)
         if analytic:
-            accepted_prims.append(prims)
-        described.append({"outer": ring["outer"], "segments": segs, "analytic": analytic})
+            # A traced corner claims no radius: no radius note, equalising or count.
+            accepted_prims.append([p for p in prims if not p.data.get("traced_corner")])
+        described.append({
+            "outer": ring["outer"], "segments": segs, "analytic": analytic,
+            "traced_lines": traced_lines if analytic else 0,
+        })
     mixed_blur_notes = []
     if any(
         description["analytic"] and prims and any(p.data.get("blur_frame_mixed") for p in prims)
@@ -580,6 +891,7 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
         if d["analytic"]:
             for s in d["segments"]:
                 counts[s[0]] += 1
+            counts["line"] -= d["traced_lines"]  # a traced corner's chords are not fitted
     unfitted = sum(1 for d in described if not d["analytic"])
     notes.insert(
         0,
@@ -630,6 +942,7 @@ def trace_on_sheet(rgb, *, reference, sheet_mm, inverted, detail, thickness_mm, 
     )
     mismatch = [n for n in notes if n.startswith("The sheet's proportions in the photo differ")]
     warnings_out.extend(mismatch)
+    warnings_out.extend(axis_notes)
     warnings_out.extend(blur_notes)
     warnings_out.extend(mixed_blur_notes)
     warnings_out.extend(radius_notes)

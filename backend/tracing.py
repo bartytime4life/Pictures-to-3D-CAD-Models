@@ -8,7 +8,7 @@ import warnings
 
 import cv2
 import numpy as np
-from PIL import ExifTags, Image, UnidentifiedImageError
+from PIL import ExifTags, Image, JpegImagePlugin, UnidentifiedImageError
 from pydantic import ValidationError
 from shapely.geometry import Polygon
 
@@ -101,6 +101,18 @@ def to_pixel_edges(ring, distance):
     return [list(point) for point in moved.exterior.coords[:-1]]
 
 
+def _lossy_webp(data):
+    """Whether a WebP's image is VP8 (lossy), whose colour is always at half resolution
+    (4:2:0) with BT.601's luma, rather than VP8L (lossless): from its RIFF chunks."""
+    position = 12
+    while position + 8 <= len(data):
+        tag, size = data[position : position + 4], int.from_bytes(data[position + 4 : position + 8], "little")
+        if tag in (b"VP8 ", b"VP8L"):
+            return tag == b"VP8 "
+        position += 8 + size + (size & 1)
+    return False
+
+
 def decode_with_pillow(data, notices):
     """Decode a PNG, JPEG, WebP or AVIF as an upright RGB image on white. Returns
     (image, 35 mm-equivalent focal length or None); appends to `notices`."""
@@ -140,7 +152,95 @@ def decode_with_pillow(data, notices):
             else:
                 image = normalized.convert("RGB")
             image.load()
+            # A JPEG that stores its colour at half resolution (4:2:0 or 4:2:2), as
+            # phones save them: the sheet trace rebuilds a coloured part's edges from its
+            # full-resolution luma (backend.chroma).
+            image.info["chroma_subsampled"] = (
+                raw.format in ("JPEG", "MPO") and JpegImagePlugin.get_sampling(raw) in (1, 2)
+            ) or (raw.format == "WEBP" and _lossy_webp(data))
+            image.info["luma_weights"] = (0.299, 0.587, 0.114)  # JFIF's, and VP8's
     return image, focal_35mm
+
+
+DECODE_ERRORS = (
+    UnidentifiedImageError,
+    OSError,
+    EOFError,
+    ValueError,
+    RuntimeError,  # Pillow's AVIF decoder reports a damaged file this way.
+    SyntaxError,  # A damaged PNG chunk can fail only when its pixels are loaded.
+    Image.DecompressionBombError,
+    Image.DecompressionBombWarning,
+)
+
+
+def _sixteen_bit_gray(data):
+    """A 16-bit grayscale still (such as an exported depth map) as a float image in 0..1,
+    oriented and at most MAX_SIDE on its long side; None for any other image."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        with Image.open(io.BytesIO(data)) as raw:
+            if raw.format != "PNG" or not (raw.mode == "I" or raw.mode.startswith("I;16")):
+                return None
+            if "transparency" in raw.info or getattr(raw, "n_frames", 1) != 1:
+                return None
+            if raw.width * raw.height > MAX_PIXELS:
+                raise TraceError(TOO_MANY_PIXELS)
+            if min(raw.size) < MIN_SIDE:
+                raise TraceError(TOO_SMALL)
+            raw.load()
+            try:
+                method = ORIENTATION.get(raw.getexif().get(ExifTags.Base.Orientation, 1))
+            except Exception:  # noqa: BLE001 - any malformed EXIF block is untrusted input.
+                method = None
+            oriented = raw.transpose(method) if method else raw
+            samples = np.clip(np.asarray(oriented, dtype=np.float32), 0, 65535) / 65535
+    image = Image.fromarray(samples.astype(np.float32), "F")
+    image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.BILINEAR)
+    image.load()
+    return image
+
+
+def load_image(data: bytes, *, keep_depth: bool = False, linear_light: bool = False):
+    """Decode one bounded still image with the tracer's decoders, limits and orientation.
+
+    Returns ``(image, notices)``: an RGB image at most MAX_SIDE on its long side. With
+    ``keep_depth``, a 16-bit grayscale PNG (such as an exported depth map) is returned as
+    a 32-bit float ``F`` image with samples in 0..1, so its 65,536 levels are kept.
+    With ``linear_light``, a photo larger than MAX_SIDE is reduced by averaging its
+    linear light (``tone.reduce_in_linear_light``); otherwise saved values are resampled,
+    which suits depth maps and other pictures whose values are data, not light.
+    """
+    if not data or len(data) > MAX_BYTES:
+        raise TraceError("Choose an image between 1 byte and 32 MiB.")
+    notices = []
+    try:
+        if keep_depth and not heic.is_heic(data):
+            depth = _sixteen_bit_gray(data)
+            if depth is not None:
+                return depth, notices
+        if heic.is_heic(data):
+            try:
+                image, _ = heic.decode(data, MAX_PIXELS, MIN_SIDE)
+            except heic.HeicError as exc:
+                refusal = {"pixels": TOO_MANY_PIXELS, "small": TOO_SMALL}.get(exc.reason)
+                if refusal:
+                    raise TraceError(refusal) from exc
+                raise ValueError("The HEIC image could not be decoded.") from exc
+        else:
+            image, _ = decode_with_pillow(data, notices)
+        if linear_light and image.mode == "RGB" and max(image.size) > MAX_SIDE:
+            scale = MAX_SIDE / max(image.size)
+            image = Image.fromarray(tone.reduce_in_linear_light(np.asarray(image), scale))
+        else:
+            image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+    except TraceError:
+        raise
+    except DECODE_ERRORS as exc:
+        raise TraceError(
+            f"The image could not be decoded. Try a valid {FORMAT_NAMES} image under 70 megapixels."
+        ) from exc
+    return image, notices
 
 
 def trace_image(
@@ -214,6 +314,9 @@ def trace_image(
                     focal_35mm=focal_35mm,
                     snap=snap,
                     notices=notices,
+                    # A photo reduced in linear light is a new image, without the flag.
+                    chroma_subsampled=bool(image.info.get("chroma_subsampled")),
+                    luma_weights=image.info.get("luma_weights"),
                 )
             except ReferenceError_:
                 raise

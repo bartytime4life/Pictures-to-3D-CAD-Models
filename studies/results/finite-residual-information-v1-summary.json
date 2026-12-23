@@ -445,18 +445,18 @@
     {
       "path": "studies/fixtures/finite-residual-information-v1/canonical-terminal-v1.json",
       "encoding": "identity",
-      "bytes": 5386,
-      "sha256": "b8aca2499099f167cff7e1ba4c41785d1265c6360a03aa25efea4bcca151cb26",
-      "decoded_bytes": 5386,
-      "decoded_sha256": "b8aca2499099f167cff7e1ba4c41785d1265c6360a03aa25efea4bcca151cb26"
+      "bytes": 5320,
+      "sha256": "e166020881397232ee6806f846d46bfed0b9804520feddbf48e5c3a4f62d1e52",
+      "decoded_bytes": 5320,
+      "decoded_sha256": "e166020881397232ee6806f846d46bfed0b9804520feddbf48e5c3a4f62d1e52"
     },
     {
       "path": "studies/fixtures/finite-residual-information-v1/canonical-v1.stdout.log",
       "encoding": "identity",
-      "bytes": 392,
-      "sha256": "0320e3fa14c5620472de43435fe862d5597327a128379bc0d5efd94d74cebf99",
-      "decoded_bytes": 392,
-      "decoded_sha256": "0320e3fa14c5620472de43435fe862d5597327a128379bc0d5efd94d74cebf99"
+      "bytes": 370,
+      "sha256": "72e7d60c84538a9b718a5b9a72b6822cf6fb8348f9680814fc6ade793b41e049",
+      "decoded_bytes": 370,
+      "decoded_sha256": "72e7d60c84538a9b718a5b9a72b6822cf6fb8348f9680814fc6ade793b41e049"
     },
     {
       "path": "studies/fixtures/finite-residual-information-v1/canonical-v1.stderr.log",

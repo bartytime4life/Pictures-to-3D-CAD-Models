@@ -2,8 +2,8 @@
   "format": "pictures-to-cad-canonical-arcs-actual-fit",
   "version": 1,
   "verification": "passed",
-  "source_root": "/home/bartytime/.codex/worktrees/picad-directional-free-arc",
-  "runner": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/studies/verification/canonical-arcs-fit-v1.py",
+  "source_root": "/workspace/picad-directional-free-arc",
+  "runner": "/workspace/picad-directional-free-arc/studies/verification/canonical-arcs-fit-v1.py",
   "runner_sha256_before": "2a5094d75a91f33e7f5064500936ede6ee21d9fec4658e64f178bbf231870b7d",
   "runner_sha256_after": "2a5094d75a91f33e7f5064500936ede6ee21d9fec4658e64f178bbf231870b7d",
   "source_sha256_before": {
@@ -54,14 +54,14 @@
   },
   "source_unchanged": true,
   "loaded_backend_modules": {
-    "backend": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/__init__.py",
-    "backend.circular_joins": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/circular_joins.py",
-    "backend.tone": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/tone.py",
-    "backend.sheet": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/sheet.py",
-    "backend.fitting": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/fitting.py",
-    "backend.edges": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/edges.py",
-    "backend.models": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/models.py",
-    "backend.reference": "/home/bartytime/.codex/worktrees/picad-directional-free-arc/backend/reference.py"
+    "backend": "/workspace/picad-directional-free-arc/backend/__init__.py",
+    "backend.circular_joins": "/workspace/picad-directional-free-arc/backend/circular_joins.py",
+    "backend.tone": "/workspace/picad-directional-free-arc/backend/tone.py",
+    "backend.sheet": "/workspace/picad-directional-free-arc/backend/sheet.py",
+    "backend.fitting": "/workspace/picad-directional-free-arc/backend/fitting.py",
+    "backend.edges": "/workspace/picad-directional-free-arc/backend/edges.py",
+    "backend.models": "/workspace/picad-directional-free-arc/backend/models.py",
+    "backend.reference": "/workspace/picad-directional-free-arc/backend/reference.py"
   },
   "git_before": {
     "revision": "123160ef9909b53ab4fc5186e867b520ac5eefb1",

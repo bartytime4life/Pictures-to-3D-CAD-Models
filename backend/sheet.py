@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 from . import tone
+from .calibration_bounds import inferred_axis_order
 from .tone import encoded_from_linear
 
 # Paper presets in millimetres (ISO 216 A4 and ANSI Letter), short side first.
@@ -29,6 +30,12 @@ PPM_RANGE = (4.0, 12.0)  # rectified pixels per millimetre
 K1_RANGE = (-0.25, 0.25)
 # A phone's main camera is typically about 24-28 mm (35 mm equivalent).
 DEFAULT_FOCAL_35MM = 26.0
+# The broad focal envelope already accepted from metadata. This bounds an axis
+# decision when the photo alone cannot identify focal length; it is not calibration.
+FOCAL_35MM_RANGE = (5.0, 600.0)
+# A support policy, not an uncertainty estimate: almost-square custom sheets need
+# an ordering stable across the whole focal envelope.
+MIN_INFERRED_AXIS_RATIO = 1.02
 
 
 class SheetError(ValueError):
@@ -78,7 +85,18 @@ def sample_bilinear(image, x, y):
 
 
 def half_level_search(
-    gray, points, normals, half, step=0.125, min_contrast=12.0, sigma=None, ring_smoothing=0.0, paper_side=None
+    gray,
+    points,
+    normals,
+    half,
+    step=0.125,
+    min_contrast=12.0,
+    sigma=None,
+    ring_smoothing=0.0,
+    paper_side=None,
+    paper_light=None,
+    paper_extent=None,
+    tail_shape=None,
 ):
     """Move each point along its normal to the crossing of its local mid-level.
 
@@ -92,12 +110,13 @@ def half_level_search(
 
     With the edge blur `sigma` given, each end is instead a sloped plateau: a soft
     shadow brightens the paper away from an edge, and the end medians then put the
-    level too far out. The profile is sampled out to 5 sigma, the step's own Gaussian
-    tail is removed, and a line is fitted to each end beyond 2.5 sigma from the centre,
-    A(t) and B(t). A Gaussian-blurred step between two linear plateaus, with slopes a1
-    and b1 at its edge e, has the value (A(e) + B(e)) / 2 + (b1 - a1) sigma / sqrt(2 pi)
-    there, so the crossing of the profile with that level, as a function of t, is the
-    edge itself, flat ends included. Extrapolated lines are
+    level too far out. The profile is sampled out to 5 sigma, the step's own tail is
+    removed (the Gaussian's, Q, or `tail_shape`, a function of |t| / sigma measured from
+    the photo: edges._edge_tail), and a line is fitted to each end beyond 2.5 sigma from
+    the centre, A(t) and B(t). A Gaussian-blurred step between two linear plateaus, with
+    slopes a1 and b1 at its edge e, has the value (A(e) + B(e)) / 2 + (b1 - a1) sigma /
+    sqrt(2 pi) there, so the crossing of the profile with that level, as a function of
+    t, is the edge itself, flat ends included. Extrapolated lines are
     noisier than medians, while a shadow's slope changes slowly along an edge: with
     `ring_smoothing` (points in order round a closed ring), the correction from the
     median level's crossing to the sloped level's is smoothed along the ring with a
@@ -110,6 +129,23 @@ def half_level_search(
 
     `sigma` may be one value or one per point: under a directional blur each edge has
     its own spread across it (edges.edge_covariance).
+
+    `paper_light` (shadow.PaperLight, with `paper_side`) replaces the paper's line by
+    the fitted shadow model plus a line: B(t) = L(p + t n) + r0 + r1 t, with r0 and r1
+    fitted to the profile minus the model's blurred light over the same window, so a
+    model without a shadow leaves the line method as it was. The level is then the
+    blurred step's exact value at its edge, A / 2 + int_0^inf B(t +- u) phi_sigma(u) du
+    (_modelled_level), for any curvature of B.
+
+    `paper_extent` (px per point, with `sigma` and `paper_side`; inf where none) is how
+    far the paper runs along the normal before material starts again: across a narrow
+    opening the profile's paper end reaches the opening's far edge, whose blurred step
+    reads as a darker paper and moves the edge into the opening. The paper end is then
+    read only up to 2.5 sigma short of that edge; where that leaves nothing beyond the
+    step's own 2.5 sigma, it is the median at the opening's middle, flat. Where the
+    opening's far edge, from the mask or from the profile itself, lies within the
+    profile's reach, the edge is then placed by the two-edge model (_two_edge_offsets),
+    where that finds one; the single crossing stands elsewhere.
     """
     # edges.edge_sigma returns 0 when no profile has the contrast to measure the blur;
     # the median-level search then stands.
@@ -125,16 +161,42 @@ def half_level_search(
     k = max(2, round(0.15 * inner.sum()))
     low = np.median(profile[:, inner][:, :k], axis=1)
     high = np.median(profile[:, inner][:, -k:], axis=1)
+    narrow = None
+    if sloped and paper_extent is not None and paper_side is not None:
+        extent = np.asarray(paper_extent, float)
+        paper_high = np.asarray(paper_side) > 0
+        # The paper end's samples: within the opening, 2.5 sigma short of its far edge.
+        along = np.where(paper_high[:, None], t[None, :], -t[None, :])
+        clear = (along >= 2.5 * sigma[:, None]) & (along <= (extent - 2.5 * sigma)[:, None])
+        middle = np.abs(along - (extent / 2)[:, None]) <= np.maximum(0.25 * sigma, step)[:, None]
+        cut = np.isfinite(extent) & (extent - 2.5 * sigma < reach)
+        tight = cut & (clear.sum(axis=1) < 4)
+        narrow = np.where(tight[:, None], middle, clear) & cut[:, None]
+        # An opening too narrow to hold even its middle keeps the full window.
+        cut &= narrow.any(axis=1)
+        tight &= cut
+        narrow &= cut[:, None]
+        paper_end = np.full(len(points), np.nan)
+        if cut.any():
+            paper_end[cut] = np.nanmedian(np.where(narrow[cut], profile[cut], np.nan), axis=1)
+        high = np.where(cut & paper_high, paper_end, high)
+        low = np.where(cut & ~paper_high, paper_end, low)
     if not sloped:
         level_t = np.repeat(((low + high) / 2)[:, None], len(t), axis=1)
     else:
-        # Beyond 2.5 sigma, with the step's own blurred tail (high - low) Q(|t| / sigma)
-        # removed first: it is under 0.6 % of the contrast there, but a line fitted to
-        # one side alone would read it as a slope.
+        # Beyond 2.5 sigma, with the step's own blurred tail (high - low) T(|t| / sigma)
+        # removed first (T is Q unless `tail_shape` is given): it is under 0.6 % of the
+        # contrast there, but a line fitted to one side alone would read it as a slope.
         within = np.abs(t)[None, :] <= reach + step / 2
         lo_end = (t[None, :] <= -2.5 * sigma[:, None]) & within
         hi_end = (t[None, :] >= 2.5 * sigma[:, None]) & within
-        tail = (high - low)[:, None] * _upper_tail(np.abs(t)[None, :] / sigma[:, None])
+        if narrow is not None:
+            cut_high = cut & paper_high
+            cut_low = cut & ~paper_high
+            hi_end = np.where(cut_high[:, None], narrow, hi_end)
+            lo_end = np.where(cut_low[:, None], narrow, lo_end)
+        shape = _upper_tail if tail_shape is None else tail_shape
+        tail = (high - low)[:, None] * shape(np.abs(t)[None, :] / sigma[:, None])
         flattened = np.where(t[None, :] < 0, profile - tail, profile + tail)
 
         def line(mask):
@@ -148,6 +210,13 @@ def half_level_search(
 
         a0, a1 = line(lo_end)
         b0, b1 = line(hi_end)
+        if narrow is not None and tight.any():
+            # The opening's middle alone: too short for a slope, so its median, flat.
+            middle_level = np.full(len(points), np.nan)
+            middle_level[tight] = np.nanmedian(np.where(narrow[tight], flattened[tight], np.nan), axis=1)
+            flat_high, flat_low = tight & paper_high, tight & ~paper_high
+            b0, b1 = np.where(flat_high, middle_level, b0), np.where(flat_high, 0.0, b1)
+            a0, a1 = np.where(flat_low, middle_level, a0), np.where(flat_low, 0.0, a1)
         if paper_side is not None:
             # The material side keeps a flat level, the median of its end.
             material_low = np.asarray(paper_side) > 0
@@ -157,6 +226,13 @@ def half_level_search(
             b0, b1 = np.where(material_low, b0, b_flat), np.where(material_low, b1, 0.0)
         level_t = (a0 + b0)[:, None] / 2 + ((a1 + b1)[:, None] / 2) * t[None, :]
         level_t += ((b1 - a1) * sigma / math.sqrt(2 * math.pi))[:, None]
+        if paper_light is not None and paper_side is not None:
+            material_low = np.asarray(paper_side) > 0
+            level_t = _modelled_level(
+                paper_light, points, normals, t, step, sigma, flattened,
+                material_low, np.where(material_low, a0, b0), np.where(material_low[:, None], hi_end, lo_end),
+                inner, level_t,
+            )
     sign = np.sign(high - low)[:, None]
     keep = np.abs(encoded_from_linear(high) - encoded_from_linear(low)) >= min_contrast
     searched = inner[1:] & inner[:-1]
@@ -181,10 +257,183 @@ def half_level_search(
         if ring_smoothing > 0:
             correction = _smooth_along_ring(correction, ring_smoothing, points)
         offset = offset + correction
+    if sloped and paper_extent is not None and paper_side is not None:
+        # Across a narrow opening the profile is a bump, not a step: placed by the
+        # two-edge model where the opening's far edge lies within the profile's reach.
+        # The classified mask says where an opening closes, and the profile shows it
+        # where the mask, cut at one level, has lost a faint one: past the paper's peak
+        # the profile falls back below halfway to the material's level. A thin cap
+        # hole's tips, under 1.5 sigma across, were open in the profiles and closed in
+        # the mask, and kept the single crossing, 0.3 mm into the material.
+        hint = np.asarray(paper_extent, float)
+        paper_up = np.asarray(paper_side) > 0
+        along_paper = np.where(paper_up[:, None], t[None, :], -t[None, :])
+        ahead = along_paper > 0
+        rows_all = np.arange(len(points))
+        peak_at = np.argmax(np.where(ahead, profile, -np.inf), axis=1)
+        peak = profile[rows_all, peak_at]
+        material_end = np.where(paper_up, low, high)
+        fallen = ahead & (along_paper > along_paper[rows_all, peak_at][:, None])
+        fallen &= (profile - ((material_end + peak) / 2)[:, None]) * np.sign(peak - material_end)[:, None] < 0
+        seen = np.where(fallen.any(axis=1), along_paper[rows_all, np.argmax(fallen, axis=1)], np.inf)
+        extent = np.fmin(hint, seen)
+        # A profile the ends' contrast rejects stays rejected: at a thick part's hole's
+        # corners, where its two outlines cross, the bump is not one-dimensional, and
+        # keeping those profiles left a 6 mm hole too far from round to be a circle.
+        bounded = keep & np.isfinite(extent) & (extent <= reach + 2.5 * sigma)
+        if bounded.any():
+            rows = np.flatnonzero(bounded)
+            fitted = _two_edge_offsets(
+                gray, points[rows], normals[rows], sigma[rows], np.asarray(paper_side)[rows],
+                extent[rows], step, min_contrast,
+            )
+            good = np.isfinite(fitted)
+            offset[rows[good]] = fitted[good]
     keep &= np.isfinite(offset)
     moved = points.astype(np.float64).copy()
     moved[keep] += offset[keep, None] * normals[keep]
     return moved, keep
+
+
+# The two-edge model's search: edge offsets within this many sigma of the point, and
+# opening widths from TWO_EDGE_MIN_WIDTH sigma to the mask's width plus 3 sigma.
+TWO_EDGE_REACH = 1.5
+TWO_EDGE_MIN_WIDTH = 0.25
+
+
+def _two_edge_offsets(gray, points, normals, sigma, paper_side, extent, step, min_contrast=12.0):
+    """Each point's edge across a narrow opening, as an offset along its normal (NaN where
+    no fit is found), by the two-edge model.
+
+    Across an opening of width w the blurred profile along the paper side is
+        I(t) = M (1 - P1) + P (P1 - P2) + F P2,  P1 = Phi((t - e) / s), P2 = Phi((t - e - w) / s),
+    with M the material's level, P the paper's and F the far side's (the material
+    again, or a thick part's wall). For each (e, w) it is linear in (M, P, F), solved by
+    least squares; (e, w) is found on a grid, then on a finer one round the least. A
+    single crossing of a level read from the profile's ends is biased there: an opening
+    narrower than about 3 sigma never reaches the paper, so the level reads low and the
+    edge moves into the material (0.9 sigma at 1.5 sigma across), and a wider one's far
+    step reads as a darker paper and moves it into the opening (0.44 sigma at 4 sigma).
+    On exact profiles the model places the edge within 0.012 sigma from 1.5 to 9 sigma
+    across, with a grey level of noise within 0.015 sigma (SD), the paper level free.
+    """
+    out = np.full(len(points), np.nan)
+    for i in range(len(points)):
+        s = float(sigma[i])
+        side = float(paper_side[i])
+        width_max = float(extent[i]) + 3 * s
+        t = np.arange(-4 * s, width_max + 4 * s + step / 2, step)
+        xs = points[i, 0] + side * t * normals[i, 0] - 0.5
+        ys = points[i, 1] + side * t * normals[i, 1] - 0.5
+        y = sample_keys(gray, xs[None, :], ys[None, :])[0]
+        near = np.arange(-TWO_EDGE_REACH, TWO_EDGE_REACH + 1e-9, 0.05) * s
+        far = np.arange(near[0] + TWO_EDGE_MIN_WIDTH * s, width_max + TWO_EDGE_REACH * s + 1e-9, 0.05 * s)
+        coarse = _two_edge_search(t, y, s, near, far, TWO_EDGE_MIN_WIDTH * s)
+        if coarse is None:
+            continue
+        e0, w0, _ = coarse
+        fine = _two_edge_search(
+            t, y, s, e0 + np.arange(-0.05, 0.0501, 0.005) * s,
+            e0 + w0 + np.arange(-0.05, 0.0501, 0.005) * s, TWO_EDGE_MIN_WIDTH * s,
+        )
+        if fine is None:
+            continue
+        e, _, (m, paper, _far) = fine
+        # An edge needs paper brighter or darker than the material; the sign follows it.
+        if abs(encoded_from_linear(paper) - encoded_from_linear(m)) < min_contrast:
+            continue
+        out[i] = side * e
+    return out
+
+
+def _two_edge_search(t, y, s, edges_at, fars_at, min_width):
+    """The least two-edge residual of profile `y` over a grid of near edges e and far
+    edges f = e + w (w >= `min_width`): (e, w, (M, P, F)), or None. Each step depends on
+    one edge only, so every sum the 3 x 3 normal equations need comes from the two
+    grids' profiles and one matrix product."""
+    p1 = _phi((t[None, :] - edges_at[:, None]) / s)  # (E, T)
+    p2 = _phi((t[None, :] - fars_at[:, None]) / s)  # (F, T)
+    n, y0 = float(len(t)), float(y.sum())
+    a1, a2 = p1.sum(axis=1)[:, None], p2.sum(axis=1)[None, :]
+    q11, q22 = (p1 * p1).sum(axis=1)[:, None], (p2 * p2).sum(axis=1)[None, :]
+    q12 = p1 @ p2.T
+    y1, y2 = (p1 @ y)[:, None], (p2 @ y)[None, :]
+    # Basis (1 - P1, P1 - P2, P2), its Gram matrix and right-hand side per (e, f).
+    g = np.empty(q12.shape + (3, 3))
+    g[..., 0, 0] = n - 2 * a1 + q11
+    g[..., 0, 1] = g[..., 1, 0] = a1 - a2 - q11 + q12
+    g[..., 0, 2] = g[..., 2, 0] = a2 - q12
+    g[..., 1, 1] = q11 - 2 * q12 + q22
+    g[..., 1, 2] = g[..., 2, 1] = q12 - q22
+    g[..., 2, 2] = np.broadcast_to(q22, q12.shape)
+    rhs = np.stack(np.broadcast_arrays(y0 - y1, y1 - y2, y2), axis=-1)
+    valid = fars_at[None, :] - edges_at[:, None] >= min_width
+    if not valid.any():
+        return None
+    try:
+        levels = np.linalg.solve(g + 1e-9 * np.eye(3), rhs[..., None])[..., 0]
+    except np.linalg.LinAlgError:
+        return None
+    residual = np.where(valid, float(y @ y) - np.einsum("efi,efi->ef", levels, rhs), np.inf)
+    k, j = np.unravel_index(int(np.argmin(residual)), residual.shape)
+    return edges_at[k], fars_at[j] - edges_at[k], levels[k, j]
+
+
+def _phi(z):
+    """Standard normal CDF via Abramowitz & Stegun 7.1.26 (|error| < 1.5e-7), as
+    edges.normal_cdf (which imports this module)."""
+    z = np.asarray(z, float)
+    x = np.abs(z) / np.sqrt(2.0)
+    u = 1.0 / (1.0 + 0.3275911 * x)
+    poly = u * (0.254829592 + u * (-0.284496736 + u * (1.421413741 + u * (-1.453152027 + u * 1.061405429))))
+    return 0.5 * (1.0 + np.sign(z) * (1.0 - poly * np.exp(-x * x)))
+
+
+def _modelled_level(light, points, normals, t, step, sigma, flattened, paper_high, material, window, inner, level_t):
+    """The level with the paper's light from the shadow model (shadow.PaperLight).
+
+    B(t) = L(p + t n) + r0 + r1 t on the paper side, with L the model's light before the
+    blur and r0 + r1 t the line through the profile minus the model's blurred light over
+    the paper window. The blurred step from the material's flat level A to B has, at its
+    edge, A / 2 + int_0^inf B(t + u) phi(u) du (paper on the high side; t - u on the low):
+    that is the level, computed by Simpson's rule on u = sigma z, z in [0, 5]. Only the
+    searched samples (`inner`) are replaced."""
+    m = math.ceil((5 * float(sigma.max()) + 2 * step) / step)
+    ext = t[0] + (np.arange(len(t) + 2 * m) - m) * step
+    ex = points[:, None, 0] + ext[None, :] * normals[:, None, 0] - 0.5
+    ey = points[:, None, 1] + ext[None, :] * normals[:, None, 1] - 0.5
+    sharp = sample_bilinear(light.sharp, ex, ey)
+    blurred = sample_bilinear(light.blurred, ex[:, m : m + len(t)], ey[:, m : m + len(t)])
+    residual = flattened - blurred
+    weight = window.astype(float)
+    count = weight.sum(axis=1)
+    tm = (weight * t[None, :]).sum(axis=1) / count
+    rm = (weight * residual).sum(axis=1) / count
+    dx = (t[None, :] - tm[:, None]) * weight
+    r1 = (dx * (residual - rm[:, None])).sum(axis=1) / (dx * dx).sum(axis=1)
+    r0 = rm - r1 * tm
+    z = np.linspace(0.0, 5.0, 21)
+    simpson = np.full(21, 2.0)
+    simpson[1::2] = 4.0
+    simpson[[0, -1]] = 1.0
+    wz = simpson * (z[1] - z[0]) / 3 * np.exp(-0.5 * z * z) / math.sqrt(2 * math.pi)
+    columns = np.flatnonzero(inner)
+    direction = np.where(paper_high, 1.0, -1.0)
+    rows = np.arange(len(points))[:, None]
+    integral = np.zeros((len(points), len(columns)))
+    for zk, wk in zip(z, wz):
+        position = m + columns[None, :] + (direction * sigma * zk / step)[:, None]
+        i0 = np.clip(np.floor(position).astype(int), 0, sharp.shape[1] - 2)
+        frac = position - i0
+        integral += wk * (sharp[rows, i0] * (1 - frac) + sharp[rows, i0 + 1] * frac)
+    out = level_t.copy()
+    out[:, columns] = (
+        material[:, None] / 2
+        + integral
+        + (r0[:, None] + r1[:, None] * t[None, columns]) / 2
+        + (direction * r1 * sigma / math.sqrt(2 * math.pi))[:, None]
+    )
+    return out
 
 
 def _upper_tail(z):
@@ -453,10 +702,96 @@ def estimate_k1(sheet, size):
     return k1, before, after
 
 
-def homography(sheet, k1, size, sheet_mm):
+def _sheet_axis_order(matrix, size, sheet_mm, focal_35mm=None):
+    """Whether the unit square's x side is the sheet's long side, and its evidence.
+
+    For centred homography columns u,v, metric squared lengths are
+    P1/f²+Z1 and P2/f²+Z2, where Pj is the squared image-plane norm and
+    Zj the squared third component. Apparent pixel lengths omit the Z terms,
+    so perspective can reverse their order.
+
+    Prefer supplied EXIF; otherwise use a conditioned orthogonality focal.
+    Otherwise test the entire supported 5..600 mm-equivalent focal envelope.
+    If ordering changes there, each stated aspect q is feasible only when
+    (P1+f²Z1)/(P2+f²Z2)=q² has a solution in that envelope. This ratio is
+    monotone in f², so its endpoint interval is sufficient. Two feasible
+    assignments are a real ambiguity: do not export one by guessing.
+
+    Inferred ordering must survive an outward-rounded corner-placement interval
+    scenario; a nonzero orthogonality constraint alone does not make it stable.
+    This is a sensitivity policy, not a statistical confidence bound.
+    Non-square sheets with under 2% side separation
+    do not use focal-derived ordering or aspect feasibility: those choices are too
+    sensitive to small edge errors, even with metadata. Invariant focal-range ordering is required.
+    This is an application support policy, not a precision claim.
+    A focal inferred using the stated aspect is deliberately not returned to the
+    independent aspect-ratio check.
+    """
+    short, long = sorted(sheet_mm)
+    if short == long:
+        return False, "square"
+    w, h = size
+    centred = np.array([[1, 0, -w / 2], [0, 1, -h / 2], [0, 0, 1.0]]) @ matrix
+    xy = centred[:2, :2]
+    p = np.sum(xy * xy, axis=0)
+    z = centred[2, :2] ** 2
+    if not np.isfinite(p).all() or not np.isfinite(z).all() or np.any(p <= 0):
+        raise SheetError("The reference sheet's perspective could not be resolved. Retake the photo.")
+    near_square = long / short < MIN_INFERRED_AXIS_RATIO
+    focal, source = None, None
+    if not near_square and focal_35mm is not None:
+        supplied = float(focal_35mm)
+        if math.isfinite(supplied) and FOCAL_35MM_RANGE[0] <= supplied <= FOCAL_35MM_RANGE[1]:
+            focal = supplied / math.hypot(36, 24) * math.hypot(w, h)
+            source = "exif"
+    unit = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=float)
+    inferred_order = None if near_square else inferred_axis_order(project(matrix, unit), size)
+    if focal is not None:
+        length2 = p / focal**2 + z
+        supplied_order = bool(length2[0] > length2[1])
+        if inferred_order is not None and inferred_order != supplied_order:
+            raise SheetError(
+                "The photo's focal-length metadata and the reference-sheet perspective disagree "
+                "about the long edge. Use the original uncropped photo, check the sheet size, "
+                "or retake it more directly overhead."
+            )
+        return supplied_order, source
+    if inferred_order is not None:
+        return inferred_order, "sheet"
+
+    focal_bounds = np.asarray(FOCAL_35MM_RANGE) / math.hypot(36, 24) * math.hypot(w, h)
+    ratios2 = (p[0] + focal_bounds**2 * z[0]) / (p[1] + focal_bounds**2 * z[1])
+    lower, upper = float(ratios2.min()), float(ratios2.max())
+    if upper < 1.0:
+        return False, "focal-range"
+    if lower > 1.0:
+        return True, "focal-range"
+    if near_square:
+        raise SheetError(
+            "The reference sheet's sides are too close in length to assign reliably from this view. "
+            "Use a rectangular reference with more distinct side lengths, "
+            "or retake the photo more directly overhead."
+        )
+    # Both arrangements are tested against the same camera envelope. No best-fit
+    # residual is promoted to evidence that resolves a non-identifiable assignment.
+    q2 = (short / long) ** 2
+    short_possible = lower <= q2 <= upper
+    long_possible = lower <= 1 / q2 <= upper
+    if short_possible != long_possible:
+        return long_possible, "aspect-feasibility"
+    raise SheetError(
+        "The photo does not identify which reference-sheet edge is the long side. "
+        "Retake it more directly overhead, use the original uncropped photo with focal-length metadata, "
+        "or use a clearly rectangular reference sheet."
+    )
+
+
+def homography(sheet, k1, size, sheet_mm, *, focal_35mm=None, diagnostics=None):
     """Plane millimetres -> undistorted photo pixels, from the four fitted sheet edges.
 
-    The longer pair of opposite sides is matched to the sheet's long dimension.
+    Sheet axes are assigned using metric camera geometry, not apparent edge length.
+    A supplied diagnostics dict records the evidence used and whether this repairs
+    the apparent-length assignment. Genuinely ambiguous perspectives are refused.
     """
     lines = []
     for side in sheet.sides:
@@ -465,12 +800,19 @@ def homography(sheet, k1, size, sheet_mm):
     corners = np.array([intersect(*lines[i - 1], *lines[i]) for i in range(4)])
     horizontal = np.linalg.norm(corners[1] - corners[0]) + np.linalg.norm(corners[2] - corners[3])
     vertical = np.linalg.norm(corners[3] - corners[0]) + np.linalg.norm(corners[2] - corners[1])
-    short, long = sorted(sheet_mm)
-    width, height = (short, long) if vertical > horizontal else (long, short)
-    plane = np.array([[0, 0], [width, 0], [width, height], [0, height]], np.float64)
-    matrix, _ = cv2.findHomography(plane, corners, 0)
-    if matrix is None or not np.all(np.isfinite(matrix)):
+    unit = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], np.float64)
+    unit_matrix, _ = cv2.findHomography(unit, corners, 0)
+    if unit_matrix is None or not np.all(np.isfinite(unit_matrix)):
         raise SheetError("The reference sheet's corners could not be resolved. Retake the photo.")
+    width_is_long, source = _sheet_axis_order(unit_matrix, size, sheet_mm, focal_35mm)
+    short, long = sorted(sheet_mm)
+    width, height = (long, short) if width_is_long else (short, long)
+    matrix = unit_matrix @ np.diag([1 / width, 1 / height, 1.0])
+    if diagnostics is not None:
+        diagnostics.update(
+            axis_source=source,
+            axis_corrected=bool(short != long and width_is_long != (horizontal >= vertical)),
+        )
     return matrix / matrix[2, 2], (width, height), corners
 
 
@@ -533,6 +875,27 @@ def plane_to_photo(matrix, k1, size, gx, gy):
     x, y = (iu - cx) / s, (iv - cy) / s
     f = 1 + k1 * (x * x + y * y)
     return cx + x * f * s, cy + y * f * s
+
+
+def photo_to_plane_jacobian(matrix, k1, size, ppm, points):
+    """The local linear map from photo pixels to the measurement image's pixels at each
+    of `points` (that image's pixel coordinates, pixel i spanning [i, i + 1]), as an
+    (N, 2, 2) array J: a small photo offset d moves the plane point by J d. It inverts
+    the derivative of plane_to_photo, by central differences of a quarter of a plane
+    pixel, which are exact to the mapping's third derivative: the homography and the
+    radial term are smooth on that scale. A blur of covariance S in the photo's pixels is
+    J S J' on the plane; perspective and the lens's distortion make J differ across
+    the sheet."""
+    p = np.asarray(points, float).reshape(-1, 2) / ppm
+    h = 0.25 / ppm
+    columns = []
+    for dx, dy in ((h, 0.0), (0.0, h)):
+        u1, v1 = plane_to_photo(matrix, k1, size, p[:, 0] + dx, p[:, 1] + dy)
+        u0, v0 = plane_to_photo(matrix, k1, size, p[:, 0] - dx, p[:, 1] - dy)
+        # Photo pixels per plane pixel along this plane axis.
+        columns.append(np.stack([u1 - u0, v1 - v0], axis=-1) / (2 * h * ppm))
+    forward = np.stack(columns, axis=-1)  # d(photo) / d(plane pixel)
+    return np.linalg.inv(forward)
 
 
 def rectify_gray(gray, matrix, k1, plane_size, ppm, block_rows=192):

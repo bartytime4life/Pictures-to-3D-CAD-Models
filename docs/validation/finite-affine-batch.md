@@ -43,7 +43,7 @@ regression where normalization would underflow it to zero.
 | --- | --- |
 | Original versus batch probability | `3.83e-12` |
 | Kernel versus independent positive-area intensity | `1.383e-9` levels |
-| Independent 32/64-order intensity comparison | `3.849e-11` levels |
+| Independent 32/64-order intensity comparison | `3.848e-11` levels |
 | Direct Jacobian versus independent finite difference | `8.989e-9` |
 | Independent finite-difference step comparison | `2.702e-8` |
 
@@ -143,7 +143,7 @@ models still need independent adequacy checks before automatic trace adoption.
 | `backend/finite_affine.py` | `d4eb540f6a654178fca41b4be416bd4ad6ebb6b3f645bc78b5383b18b8caa653` |
 | `backend/finite_centre_fit.py` | `df8a057abefe983ee951c894a9ae44e0c6b0f472d3419578be505973ea3a8bfb` |
 | `tests/test_finite_affine.py` | `58661c00edc78de9f316a61998c3c74f7c562be3e0bf32919edb994eb7cac30e` |
-| Full decoded Python JUnit | `c61918d008c729cd1efef0e72666111c396ac63494263d085ec4d9c1efa4ae3e` |
+| Full decoded Python JUnit | `bc94e9ef5318870adef6d6ede96254b0f07f7839399674f68dea116ee33231b3` |
 | Software interval binding | `928848d222286b7638c0f7e11022e20376b0c2182ad2a45e93a6af0871811640` |
 | Complete decoded canonical JSON | `aa46038d893ad18ccc6b7e2fb4d5af562d6fe73b7a50f5d17274bbd253b6d544` |
 | Complete decoded continuation JSON | `82563273cb34cd51890fcb54bfff82eb1dd6967124429215191dce0fb21abf82` |

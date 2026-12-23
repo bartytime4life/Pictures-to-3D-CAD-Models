@@ -52,6 +52,58 @@ class Parameters(unittest.TestCase):
             self.assertGreater(openscad.geometry(model,register)["volume"],0)
 
 
+class PortableRecords(unittest.TestCase):
+    def test_unrelated_font_paths_are_omitted_from_diagnostics(self):
+        command = ["openscad", "-o", "model.stl", "source.scad"]
+        for prefix in ("/home/", "/Users/", "C:\\Users\\"):
+            log = "WARNING: font " + prefix + "Some Person/fonts/local font.ttf\nRendered 1 object"
+            self.assertEqual(openscad._portable_log(log, command, command),
+                             "WARNING: font [local path omitted]\nRendered 1 object")
+
+    def test_starter_records_use_portable_commands_and_match_outputs(self):
+        for model in ("plate", "coupon"):
+            root = _helpers.EXAMPLES/"openscad-starter"/model
+            record = json.loads((root/"build.json").read_text())
+            self.assertEqual(record["output_dir"], ".")
+            self.assertEqual(record["command"],
+                             ["openscad", "-o", "model.stl", "--export-format", "binstl", "source.scad"])
+            self.assertEqual(record["preview_command"], ["openscad", "-o", "preview.png", "--render",
+                             "--autocenter", "--viewall", "--imgsize=1200,800", "source.scad"])
+            for name, digest in record["outputs_sha256"].items():
+                self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(), digest)
+
+    def test_build_replaces_paths_in_commands_warnings_and_logs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)/"private workstation"
+            dest = root/"personal build"
+            tool = str(root/"tools"/"custom-renderer")
+
+            def render(source, output, executable):
+                output.write_bytes((_helpers.EXAMPLES/"openscad-starter/plate/model.stl").read_bytes())
+                temp = output.with_name(".model-random.stl")
+                args = [executable, "-o", str(temp), "--export-format", "binstl", str(source)]
+                warning = f"WARNING: {executable} rendered {source} to {temp}"
+                return scad.RenderResult(args, 0, "", warning, output, "test", [warning])
+
+            def preview(source, output, executable):
+                output.write_bytes(b"preview fixture")
+                args = [str(root/"xvfb-run"), "-a", executable, "-o", str(output), "--render", str(source)]
+                return args, " ".join(args)
+
+            with mock.patch.object(scad, "find_openscad", return_value=tool), \
+                    mock.patch.object(scad, "render", side_effect=render), \
+                    mock.patch.object(openscad, "_preview", side_effect=preview):
+                record = openscad.build("plate", dest, preview=True)
+            self.assertEqual(json.loads((dest/"build.json").read_text()), record)
+            self.assertEqual(record["output_dir"], ".")
+            self.assertEqual(record["preview_command"],
+                             ["xvfb-run", "-a", "openscad", "-o", "preview.png", "--render", "source.scad"])
+            self.assertEqual(record["warnings"], ["WARNING: openscad rendered source.scad to model.stl"])
+            self.assertEqual((dest/"render.log").read_text(), record["warnings"][0])
+            self.assertEqual((dest/"preview.log").read_text(), " ".join(record["preview_command"]))
+            self.assertNotIn("private workstation", json.dumps(record))
+
+
 @unittest.skipUnless(_helpers.HAS_OPENSCAD, "OpenSCAD is not installed")
 class Build(unittest.TestCase):
     def setUp(self):

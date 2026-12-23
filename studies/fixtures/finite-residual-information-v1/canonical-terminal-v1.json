@@ -1,13 +1,13 @@
 {
   "command": [
-    "/home/bartytime/.codex/worktrees/picad-finite-residual-information/.venv/bin/python",
+    "/workspace/picad-finite-residual-information/.venv/bin/python",
     "-W",
     "error::RuntimeWarning",
     "studies/verification/finite-residual-information-v1.py",
     "--output",
-    "/home/bartytime/.codex/worktrees/picad-finite-residual-information/studies/results/finite-residual-information-v1.json"
+    "/workspace/picad-finite-residual-information/studies/results/finite-residual-information-v1.json"
   ],
-  "cwd": "/home/bartytime/.codex/worktrees/picad-finite-residual-information",
+  "cwd": "/workspace/picad-finite-residual-information",
   "thread_environment": {
     "OMP_NUM_THREADS": "1",
     "OPENBLAS_NUM_THREADS": "1",

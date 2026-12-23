@@ -54,8 +54,8 @@ Run these from `reference-library/`.
 | `make refresh-github` | Update the repository metadata in `sources.json` (network) |
 | `make verify` | Rerun Python/Node tests and the plate pipeline, validate current browser/native receipts, then write `verification.json` |
 | `make dist` | Write `SHA256SUMS` and, in `dist/`, the ZIP named in `library.json` |
-| `make dist-check` | Verify `SHA256SUMS` against the files |
-| `make release` | `build` → `plate` → `test` → `check` → `verify` → `dist` |
+| `make dist-check` | Verify the manifest and the ZIP named in `library.json` against reviewed files |
+| `make release` | `build` → `plate` → `test` → `check` → `verify` → `dist` → `dist-check` |
 | `make clean` | Remove `tmp/` and `examples/output/` |
 
 `make check` retains the default `file://` test of the offline reader. When a
@@ -122,6 +122,25 @@ Folder export uses the browser's [directory picker](https://developer.mozilla.or
 
 
 `scripts/check-photos.mjs` runs in fresh, isolated browser contexts with generated images and writes `tmp/qa/photo-check.json`. It honours `CAD_REFERENCE_BROWSER_TRANSPORT` like the main check, through the same loopback server (`scripts/lib/serve.mjs`). Because browser storage is per origin, a pass over HTTP does not establish that a particular browser saves photos for a `file://` page.
+
+## Reviewing release contents
+
+`make dist` packages only the files in [DIST-FILES.txt](DIST-FILES.txt), including when
+you build from an extracted ZIP without Git. When you add, rename or remove a public
+file, review its contents for personal data and update this list by hand. Use one
+relative path per line in sorted order, with forward slashes and no wildcards.
+Missing inputs and symbolic links stop the build.
+
+Run `make dist` and then `make dist-check` before sharing. The check reads the
+existing ZIP without extracting or rebuilding it. It requires exactly one copy
+of each reviewed file and `SHA256SUMS`, verifies their contents and rejects
+unexpected entries. Share only the archive path printed by a successful check.
+Review changes to listed files too. The inventory controls filenames and cannot
+remove personal information from an edited example.
+
+In an unpacked copy without the ZIP, run `python3 scripts/make-dist.py --check`
+to verify the reviewed files against the local manifest. Both checks work
+without Git.
 
 ## Reproducibility
 

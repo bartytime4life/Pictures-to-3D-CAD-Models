@@ -119,10 +119,10 @@ def _line(points, a, b):
     seg = span_points(points, a, b)
     c, d, rms = line_tls(seg)
     res = np.abs((seg - c) @ np.array([-d[1], d[0]]))
-    return Primitive("line", {"c": c, "d": d}, rms, float(res.max()), (a, b))
+    return Primitive("line", {"c": c, "d": d, "extent": float(np.ptp(seg @ d))}, rms, float(res.max()), (a, b))
 
 
-def fit_ring(points, tol, min_line, circle_rel=0.01, support_points=None, support_error=0.0):
+def fit_ring(points, tol, min_line, circle_rel=0.01, support_points=None, support_error=0.0, circle_points=None):
     """A circle, a cycle of lines and arcs, or None (keep the polyline).
 
     A ring is one circle when its centre is inside the source ring and a circle fits
@@ -135,9 +135,15 @@ def fit_ring(points, tol, min_line, circle_rel=0.01, support_points=None, suppor
     third of the circle's. Assembled boundaries must also have source support: small
     radial/line residuals alone do not justify closing a short arc into a whole circle
     or extending nearly parallel lines to a distant intersection.
+
+    `circle_points`, a boolean mask over the points, fits and tests the circle on those
+    alone; the source support is still checked against every point. A thick part's
+    hole, seen as the overlap of its bottom outline and its enlarged top outline, has a
+    corner where they cross, and the blur rounds it: those points are not on the circle
+    (reference.SWITCH_CORNER_SIGMAS).
     """
     support = points if support_points is None else support_points
-    cx, cy, r, rms, mx = fit_circle(points)
+    cx, cy, r, rms, mx = fit_circle(points if circle_points is None else points[circle_points])
     gate = max(tol, circle_rel * r)
     if rms < gate and mx < 4 * gate and shapely.contains_xy(Polygon(support), cx, cy):
         circle = [Primitive("circle", {"c": (cx, cy), "r": r}, rms, mx)]
@@ -841,7 +847,7 @@ def _uniform_blur_scale(scales, span=None):
     return float(scales[0]) if len(scales) and np.all(scales == scales[0]) else None
 
 
-def correct_blur(prims, sigma, *, blur_scales=None):
+def correct_blur(prims, sigma, *, blur_scales=None, sigma_at=None):
     """Undo the blur-curvature shrink of every fitted radius (see blur_corrected_radius).
     Slot end caps take their radius from the line spacing, which blur does not bias, and
     a fillet fitted with the blur in its model (fit_fillets) needs no second correction.
@@ -851,6 +857,10 @@ def correct_blur(prims, sigma, *, blur_scales=None):
     Mixed support retains the legacy curvature approximation and is explicitly
     marked for the caller's warning, not assigned an averaged covariance or an
     exact Gaussian interpretation. This series is not physical qualification.
+
+    `sigma_at`, a function of a curve's centre, gives the blur there in place of the one
+    `sigma` (reference._local_curvature_sigma): on a tilted photo it differs across the
+    part.
     """
     scales = _validated_blur_scales(blur_scales)
     for p in prims:
@@ -859,18 +869,29 @@ def correct_blur(prims, sigma, *, blur_scales=None):
             or p.data.get("blur_correction_withheld")
         ):
             scale = _uniform_blur_scale(scales, None if p.kind == "circle" else p.span)
+            here = sigma if sigma_at is None else sigma_at(p.data["c"])
             if scale is None:
                 p.data["blur_frame_mixed"] = True
-                local_sigma = sigma
+                local_sigma = here
             else:
                 p.data.pop("blur_frame_mixed", None)
-                local_sigma = sigma * scale
+                local_sigma = here * scale
             p.data["r"] = blur_corrected_radius(p.data["r"], local_sigma)
     place_fillets(prims)
 
 
 def snap_axes(rings, angle_tol_deg=0.6):
     """Make lines within angle_tol of the dominant axis (or its perpendicular) exact.
+
+    The dominant axis is the direction, modulo a quarter turn, that gathers the most
+    straight edge (each line weighted by its extent, or equally without one) within
+    angle_tol: each line's own direction is tried, and the axis is the weighted
+    4-theta circular mean of the lines it gathers. Lines are snapped only when it
+    gathers two or more; a lone line has nothing to be made parallel to. The 4-theta
+    mean of every line, used before, is undefined where the directions cancel in it:
+    an equilateral triangle's sides, 60 degrees apart, sum to nothing there, and the
+    tracer's rounding then set an axis 0.47 degrees from one side, which was turned
+    onto it and its corners read sharp to 10 mm.
 
     Returns (notes, axis): axis is the dominant direction in radians within
     (-pi/4, pi/4], or None when there are no lines. Refit the snapped lines' offsets
@@ -880,12 +901,25 @@ def snap_axes(rings, angle_tol_deg=0.6):
     if not lines:
         return [], None
     angles = np.array([math.atan2(p.data["d"][1], p.data["d"][0]) for p in lines])
-    axis = math.atan2(np.sin(4 * angles).sum(), np.cos(4 * angles).sum()) / 4
+    extents = [p.data.get("extent") for p in lines]
+    weights = np.array(extents, float) if all(e is not None for e in extents) else np.ones(len(lines))
+    tol = math.radians(angle_tol_deg)
+
+    def gathered(axis):
+        # Each line's angle from the axis, modulo a quarter turn, in [-pi/4, pi/4).
+        off = (angles - axis + math.pi / 4) % (math.pi / 2) - math.pi / 4
+        return np.abs(off) < tol
+
+    def mean_axis(near):
+        w = weights * near
+        return math.atan2(float(w @ np.sin(4 * angles)), float(w @ np.cos(4 * angles))) / 4
+
+    axis = max((mean_axis(gathered(a)) for a in angles), key=lambda axis: float(weights @ gathered(axis)))
+    near = gathered(axis)
     snapped = 0
-    for p in lines:
-        a = math.atan2(p.data["d"][1], p.data["d"][0])
+    for p, a, close in zip(lines, angles, near):
         target = axis + round((a - axis) / (math.pi / 2)) * math.pi / 2
-        if abs(math.degrees(a - target)) < angle_tol_deg:
+        if close and near.sum() >= 2:
             p.data["d"] = np.array([math.cos(target), math.sin(target)])
             p.data["snapped"] = True
             snapped += 1
@@ -896,7 +930,10 @@ def snap_axes(rings, angle_tol_deg=0.6):
 def equalise_radii(rings, radius_rel=0.03, scale=1.0, unit="mm"):
     """Give arcs and circles whose radii agree within radius_rel their mean radius."""
     curved = sorted(
-        (p for prims in rings for p in prims if p.kind in ("arc", "circle") and not p.data.get("end_cap")),
+        (
+            p for prims in rings for p in prims
+            if p.kind in ("arc", "circle") and not p.data.get("end_cap") and not p.data.get("traced_corner")
+        ),
         key=lambda p: p.data["r"],
     )
     notes, used = [], set()
@@ -1085,7 +1122,31 @@ def place_fillets(prims):
             _move_arc_centre(p, centre, p.data["r"])
 
 
-def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=None):
+def fillet_frame(l1, l2, centre, r):
+    """The bisector frame of a fillet tangent to lines l1 and l2: (c0, v) with its centre
+    at c0 + r v for radius r, the side of the corner the arc at `centre` (radius `r`)
+    lies on. None for parallel lines, or when that arc's centre lies more than
+    max(2, r / 4) from the frame's."""
+    d1, d2 = np.asarray(l1.data["d"]), np.asarray(l2.data["d"])
+    n1, n2 = np.array([-d1[1], d1[0]]), np.array([-d2[1], d2[0]])
+    c1, c2 = np.asarray(l1.data["c"]), np.asarray(l2.data["c"])
+    best = None
+    for s1 in (-1, 1):
+        for s2 in (-1, 1):
+            try:
+                c0 = intersect(c1, d1, c2, d2)
+                v = np.linalg.solve(np.vstack([n1, n2]), [s1, s2])
+            except np.linalg.LinAlgError:
+                continue
+            distance = np.linalg.norm(c0 + r * v - np.asarray(centre, float))
+            if best is None or distance < best[0]:
+                best = (distance, c0, v)
+    if best is None or best[0] > max(2.0, 0.25 * r):
+        return None
+    return best[1], best[2]
+
+
+def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=None, covariance_at=None):
     """Constrain each arc between two lines to be tangent to both.
 
     Between non-parallel lines the arc becomes a fillet: its centre lies on the corner
@@ -1127,6 +1188,15 @@ def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=N
     geometric arc without another blur correction. These mixed approximations
     are not promoted to a stationary Gaussian model.
     The inherited scale/error allowances remain conditional heuristics.
+
+    `covariance_at`, a function of a plane point giving the blur's covariance there
+    (reference._carried_covariance), serves a blur that differs across the part, as
+    perspective makes it on a tilted photo. A slot cap then takes the covariance at its
+    centre for its directional shrink: at its tip the shrink follows the blur across the
+    slot's axis, which on rendered photos tilted 22-35 degrees differed from the part's
+    one measured width by up to 9 %. Without
+    a supplied `covariance`, a fillet takes that covariance's isotropic equivalent,
+    det(S)^(1/4), at its centre; with one, its whitened model keeps the one covariance.
     """
     source_sigma = sigma
     scales = _validated_blur_scales(blur_scales, len(points))
@@ -1146,6 +1216,10 @@ def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=N
         if l1.kind != "line" or l2.kind != "line":
             continue
         old_c, old_r = np.array(p.data["c"]), p.data["r"]
+        carried = None if covariance_at is None else np.asarray(covariance_at(old_c), float)
+        if carried is not None and covariance is None:
+            sigma = float(np.linalg.det(carried) ** 0.25)
+        base_sigma = sigma
         d1, d2 = np.asarray(l1.data["d"]), np.asarray(l2.data["d"])
         n1, n2 = np.array([-d1[1], d1[0]]), np.array([-d2[1], d2[0]])
         c1, c2 = np.asarray(l1.data["c"]), np.asarray(l2.data["c"])
@@ -1168,7 +1242,7 @@ def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=N
                 p.data["r_sd"] = math.inf
         else:
             p.data.pop("blur_frame_mixed", None)
-            sigma = source_sigma * scale
+            sigma = base_sigma * scale
             reach_sigma = sigma
             if covariance is not None:
                 local_covariance = np.asarray(covariance, float) * scale**2
@@ -1177,28 +1251,19 @@ def fit_fillets(points, prims, tol, sigma=0.0, covariance=None, *, blur_scales=N
             o1, o2 = float(c1 @ n1), float(c2 @ n1)
             mid = n1 * (o1 + o2) / 2
             r = abs(o1 - o2) / 2
+            cap_covariance = local_covariance if carried is None else carried * (1.0 if scale is None else scale**2)
             axial = _end_cap_axial(
-                span_points(points, *p.span), mid, d1, n1, o1, o2, r, float((old_c - mid) @ d1), tol, sigma, local_covariance
+                span_points(points, *p.span), mid, d1, n1, o1, o2, r, float((old_c - mid) @ d1), tol, sigma, cap_covariance
             )
             _move_arc_centre(p, mid + d1 * axial, r)
             p.data["end_cap"] = True
             continue
-        best = None
-        for s1 in (-1, 1):
-            for s2 in (-1, 1):
-                try:
-                    c0 = intersect(c1, d1, c2, d2)
-                    v = np.linalg.solve(np.vstack([n1, n2]), [s1, s2])
-                except np.linalg.LinAlgError:
-                    continue
-                distance = np.linalg.norm(c0 + old_r * v - old_c)
-                if best is None or distance < best[0]:
-                    best = (distance, c0, v)
-        if best is None or best[0] > max(2.0, 0.25 * old_r):
+        frame = fillet_frame(l1, l2, old_c, old_r)
+        if frame is None:
             if covariance is not None:
                 p.data.update(r_sd=math.inf, blur_unresolved=True)
             continue
-        _, c0, v = best
+        c0, v = frame
         seg = span_points(points, *p.span)
         # An arc point 2.5 sigma along the arc from an edge lies (2.5 sigma)^2 / (2r)
         # off that edge.

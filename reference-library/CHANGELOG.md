@@ -10,6 +10,105 @@ All dates are 2026. Revisions are numbered in `library.json`, which feeds the HT
 - Record complete source, parameter, schema and output hashes, OpenSCAD versions, logs and actual-mesh checks. Include real default-model renders and editable starter files.
 - Exercise browser downloads through actual OpenSCAD renders, with isolated desktop/mobile checks and preservation regression tests. Rebuild the handbook, verification record and portable archive. No slicing or physical print qualification.
 
+### Repository documentation: executed restoration — November 14, 2026 UTC
+
+Link the [executed research method](../docs/finite-acquisition-restoration-result.md)
+and [full 11/12 result](../docs/validation/finite-acquisition-restoration-result.md).
+The selected 1,169 controls and 33 subtests pass; an exact image match still
+misses one geometry target. This is repository guidance, with no new library
+revision, generated reader/PDF, catalog or release verification.
+
+### Repository documentation: unrun restoration draft — November 14, 2026 UTC
+
+Link the [prospective local controller](../docs/finite-acquisition-restoration.md)
+and its [documentation review](../docs/validation/documentation-restoration-draft.md).
+This changes repository guidance only: no library revision, generated reader,
+PDF, catalog, release verification or physical qualification is regenerated.
+
+### Workbench observed-defect correction navigation — November 14, 2026
+
+Link the [one-step method](../docs/finite-acquisition-defect-corrector.md) and
+[first paired result](../docs/validation/finite-acquisition-defect-corrector.md):
+220 controls pass, the accepted incumbent replays exactly and actual cost
+falls to zero on the 135 supplied synthetic PNG training samples. Only source
+62 changes code. The complete recovery protocol and reserved checks have not
+been rerun. This navigation update does not refresh the library's release,
+generated reader/PDF, catalog or physical acceptance.
+
+### Workbench negative literal-pair navigation — November 13, 2026
+
+Link the [actual paired PNG result](../docs/validation/finite-acquisition-inward-literal.md):
+162 selected controls pass; the baseline replays exactly, but the candidate
+raises training cost 0.302031169350812 to 0.40923713513984694 and is rejected.
+Target cell 62 reaches code 92 while protected cell 33 changes 106 to 105.
+The independent saved mathematical audit passes 841 checks. Current guide
+links reflect that completed negative result; library catalog, reader, PDF
+and release records remain unchanged. No physical qualification is added.
+
+### Workbench inward-margin result navigation — November 13, 2026
+
+Link the [new saved-only construction and audit](../docs/validation/finite-acquisition-inward-margin.md):
+103 selected controls pass, and all five gates pass for all 128 new adjacent
+corners. The independent audit passes 8,030 checks, retaining its first two
+schema failures. Original 0/128 and failed 11/12 recovery results remain
+unchanged. No actual PNG-cost, runtime integration or physical qualification
+is added. Library catalog, reader, PDF and release records are unchanged.
+
+### Workbench active-face result navigation — November 13, 2026
+
+Link the [completed active-face study and saved-only physical census](../docs/validation/finite-acquisition-physical-rounding.md):
+corrected selected 821 tests/33 subtests pass, full recovery remains 11/12 and
+exit 1, and none of 128 adjacent physical candidates pass the unchanged gates.
+The 49 diagnostic controls pass. Preserve all prior first outcomes and release
+records; these documentation links add no library tool or qualification.
+
+### Documentation maintenance — November 13, 2026
+
+Correct chapter 15's build-volume guidance: a diagonal placement can fit when
+its complete footprint and height, required supports and clearances fit within
+the usable volume at that orientation. Rebuild the reader and PDF from the
+handbook source. This correction does not change the revision label or refresh
+the dated release-verification record, catalog snapshot or archive.
+
+### Workbench research navigation — November 13, 2026
+
+Link the [local acquisition-recovery snapshot](../docs/finite-acquisition-recovery.md)
+and [documentation review](../docs/validation/documentation-recovery-state.md)
+from the repository-facing library guides. The snapshot retains both failed
+full protocols, their partial target passes, candidate-only tests and the
+unresolved saved-audit comparisons. This is a documentation update, not a library
+release or an addition to main's runtime or the Photos tab. The handbook text,
+generated HTML/PDF, catalog, release counts and dated verification stay unchanged.
+
+### Exact active-face research navigation — November 13, 2026
+
+Link the [exact active-face method](../docs/finite-acquisition-protected-active.md)
+and its [first selected software outcome](../docs/validation/finite-acquisition-protected-active.md):
+820 passes, one failed test expectation and 33 passing subtests, exit 1.
+No full recovery study or corrected control run has occurred. Library code,
+generated reader/PDF and dated release verification remain unchanged.
+
+### Protected-projection research navigation — November 13, 2026
+
+Link the [protected-source-bin design](../docs/finite-acquisition-protected.md)
+and its [eight failed first software controls](../docs/validation/finite-acquisition-protected.md).
+The full recovery study has not run. This documentation does not change the
+library release, generated reader/PDF or dated verification.
+
+### Executed research navigation — November 13, 2026
+
+Link the [coupled and source-event results](../docs/validation/finite-acquisition-continuations.md)
+and [completed saved-only audits](../docs/finite-acquisition-saved-audit.md).
+All four complete recovery protocols remain failed; these research records do
+not change the library release, generated reader/PDF or physical acceptance.
+
+### Unexecuted research navigation — November 13, 2026
+
+Link the [coupled proposal](../docs/finite-acquisition-coupled.md) and
+[archive/audit guide](../docs/finite-acquisition-saved-audit.md). These authoring
+snapshots add no library runtime, release or verification result. Generated
+HTML/PDF and dated release records remain unchanged.
+
 ## Revision 6 — November 9, 2026
 
 - Keep catalog search and filters in easy reach, with an expandable coverage chart, a clear empty-state reset, and larger touch targets. Preserve filter links when moving between tabs.

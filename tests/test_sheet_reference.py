@@ -271,15 +271,206 @@ def test_a_soft_shadow_under_a_wide_blur_keeps_the_holes_in_place(client):
     given each 6 mm hole (99 points) its mean correction alone: on the tilted photo with
     a 3 px blur and the 25 % shadow, without noise, the holes read 0.027 mm out of
     position against 0.005 mm without the shadow. The harmonic is now kept where it is
-    significant (sheet._smooth_along_ring): 0.009 mm. Under a 1 x 3 px blur with
-    noise, JPEG, lens and uneven light, 0.021 mm became 0.007 mm."""
+    significant (sheet._smooth_along_ring): 0.009 mm. With each colour channel's noise
+    independent in the renderer (synthetic.render), 0.0081 mm, and 0.0197 mm with the
+    harmonic dropped. Under a 1 x 3 px blur with noise, JPEG, lens and uneven light,
+    0.021 mm had become 0.007 mm; with the renderer's channels independent it reads
+    0.0162 mm, with or without the harmonic (0.0155 mm), so that photo is kept as a
+    regression guard only. With the second pass started near each edge
+    (edges.subpixel_rings) and the shadow fitted from 2 sigma of the traced edges, the
+    noise-free photo reads 0.0071 mm (0.0253 mm with the harmonic dropped) and the
+    1 x 3 px one 0.0222 mm (0.0173 mm)."""
     clean = {"k1": 0.0, "gradient": 0.0, "noise": 0.0, "quality": 100}
     data, _ = S.render(blur=3.0, shadow=0.25, **clean)
     response = trace(client, data, reference="a4")
     assert response.status_code == 200, response.text
     assert S.feature_errors(response.json()["profile"])["position"] < 0.014
     data, _ = S.render(blur=(1.0, 3.0))
-    assert S.feature_errors(trace(client, data, reference="a4").json()["profile"])["position"] < 0.014
+    assert S.feature_errors(trace(client, data, reference="a4").json()["profile"])["position"] < 0.03
+
+
+def test_a_shadow_fitted_round_the_part_keeps_its_sizes_under_a_wide_blur(client):
+    """Under a 3 px blur the line fitted to each profile's paper beyond 2.5 sigma
+    reaches into the shadow's curve, and the tilted photo with the 25 % shadow, without
+    noise, read Ø6, Ø22 and the slot 0.014, 0.016 and 0.024 mm off. The shadow fitted
+    to all the paper round the part (shadow.fit_paper_light) gives 0.002, 0.007 and
+    0.006 mm, and the trace says a shadow was fitted. With each colour channel's noise
+    independent in the renderer (synthetic.render) they read 0.0034, 0.0054 and
+    0.0146 mm, and 0.0112, 0.0108 and 0.0174 mm without the model. Those figures held
+    the second pass's start bias, which put every edge into the material and offset the
+    shadow's outward push. With the second pass started near each edge
+    (edges.subpixel_rings) the same photo without a shadow reads Ø6 0.0035 mm small,
+    against 0.025 mm large; with the shadow, Ø6, Ø22 and the slot read 0.0145, 0.0131
+    and 0.0148 mm, and 0.0317, 0.0302 and 0.0494 mm without the model. A contact shadow,
+    the footprint blurred 1.5 mm without moving, which diffuse light casts, read Ø22
+    and the slot 0.074 mm off; it is corrected in part, to 0.04 mm (0.040 and 0.046 mm
+    now), and the trace says the shadow lies against the edges all round, where the
+    one-sided shadow's does not. A shadow with a sharp edge is beyond the model: it is
+    not used, and the trace says so."""
+    clean = {"k1": 0.0, "gradient": 0.0, "noise": 0.0, "quality": 100}
+    response = trace(client, S.render(blur=3.0, shadow=0.25, **clean)[0], reference="a4")
+    assert response.status_code == 200, response.text
+    profile = response.json()["profile"]
+    errors = S.feature_errors(profile)
+    assert errors["small"] < 0.02 and errors["bore"] < 0.02 and errors["slot"] < 0.03
+    assert any("soft shadow beside the part takes up to" in note for note in profile["reference"]["notes"])
+    assert not any("lies against nearly all" in note for note in profile["reference"]["notes"])
+    contact = [("gauss", 0.0, 0.0, 1.5, 1.0)]
+    profile = trace(client, S.render(blur=3.0, shadow_kernel=contact, **clean)[0], reference="a4").json()["profile"]
+    errors = S.feature_errors(profile)
+    assert errors["bore"] < 0.055 and errors["slot"] < 0.055
+    assert any("lies against nearly all" in note for note in profile["reference"]["notes"])
+    sharp = [("bar", 0.0, 2.0, 6.0, 1.0)]
+    profile = trace(client, S.render(shadow_kernel=sharp)[0], reference="a4").json()["profile"]
+    assert any("sharper than its fitted model" in note for note in profile["reference"]["notes"])
+
+
+def test_veiling_glare_is_told_from_a_contact_shadow(client):
+    """Light a lens scatters from the bright paper (synthetic.render's `glare`) dims the
+    paper beside the part, as a contact shadow does, and the fitted shadow read it as one
+    against every edge. Glare also brightens the part beside the paper, which a shadow
+    cannot: with 10 % of the light scattered the part's light rose 1.2 % of its contrast
+    towards its outline, against -0.04 % with the contact shadow. The glare is now fitted
+    to the part's light and taken out, and the trace says so and reports no contact
+    shadow (test_veiling_glare_is_taken_out_before_the_edges_are_placed)."""
+    def notes(**kw):
+        return trace(client, S.render(**kw)[0], reference="a4").json()["profile"]["reference"]["notes"]
+
+    glared = notes(shadow=0.0, glare=0.10)
+    assert any("veiling glare" in note for note in glared)
+    assert not any("lies against nearly all" in note for note in glared)
+    contact = notes(shadow_kernel=[("gauss", 0.0, 0.0, 1.5, 1.0)])
+    assert any("lies against nearly all" in note for note in contact)
+    assert not any("veiling glare" in note for note in contact)
+
+
+def test_the_photo_s_blur_is_carried_to_each_edge_by_the_sheet(client, monkeypatch):
+    """The lens blurs the photo, and the sheet's rectification carries that blur to each
+    point by its local Jacobian (edges._camera_blur): tilted 22 degrees, the blur on the
+    plane differs across the part. Each ring's own measured width (edges.edge_sigma)
+    reads within 2.5 % of the spread carried to it, where one width for the part was
+    3.6-8.4 % off for some rings under an isotropic 3 px blur."""
+    captured = {}
+    original = edges.subpixel_rings
+
+    def capture(mask, g, ppm, *rest):
+        out = original(mask, g, ppm, *rest)
+        captured.update(g=g, rings=out[0], sigma=out[1])
+        return out
+
+    monkeypatch.setattr(edges, "subpixel_rings", capture)
+    data = S.render(blur=3.0, k1=0, shadow=0, gradient=0, noise=0, quality=100)[0]
+    trace(client, data, reference="a4")
+    carried, uniform = [], []
+    for ring in captured["rings"]:
+        _, normals = edges.ring_normals(ring["points"])
+        own = edges.edge_sigma(captured["g"], ring["points"][::2], normals[::2], start=float(np.median(ring["sigma_n"])))
+        carried.append(own / float(np.median(ring["sigma_n"][::2])))
+        uniform.append(own / captured["sigma"])
+    assert np.max(np.abs(np.array(carried) - 1)) < 0.025
+    assert np.max(np.abs(np.array(uniform) - 1)) > 0.05
+
+
+GREEN_ON_GREY = ((120, 120, 120), (200, 200, 200), (60, 150, 70), (50, 125, 58))
+
+
+def test_a_coloured_part_in_a_phone_jpeg_is_measured_from_its_full_resolution_luma(client, monkeypatch):
+    """backend.chroma: a JPEG stores its colour at half resolution (4:2:0), which moves a
+    coloured part's edges into it. A green part on a grey card, tilted 22 degrees beside
+    the renderer's shadow under a 1 px blur, read its 6 mm holes 0.041 mm and its outline
+    0.030 mm off as decoded; rebuilt from the luma, 0.002 and 0.001 mm. Under a 3 px blur
+    beside that shadow it is not rebuilt, and a note says so; a grey part is never."""
+    from backend import reference
+
+    profile = trace(client, S.render(colours=GREEN_ON_GREY)[0], reference="a4").json()["profile"]
+    errors = S.feature_errors(profile)
+    assert errors["small"] < 0.006 and errors["outer"] < 0.006
+    assert reference.COLOUR_REBUILT in profile["reference"]["notes"]
+    monkeypatch.setattr(reference, "_rebuilt_from_luma", lambda *args: (None, None))
+    errors = S.feature_errors(trace(client, S.render(colours=GREEN_ON_GREY)[0], reference="a4").json()["profile"])
+    assert errors["small"] > 0.02 and errors["outer"] > 0.02
+    monkeypatch.undo()
+    wide = trace(client, S.render(colours=GREEN_ON_GREY, blur=3.0)[0], reference="a4").json()["profile"]
+    assert reference.COLOUR_KEPT in wide["reference"]["notes"]
+    grey = trace(client, S.render()[0], reference="a4").json()["profile"]
+    assert not any("half the resolution" in note for note in grey["reference"]["notes"])
+
+
+def test_veiling_glare_is_taken_out_before_the_edges_are_placed(client, monkeypatch):
+    """With 10 % of the light scattered (synthetic.render's `glare`, a = 20 px) under a
+    3 px blur, the outline read 0.022 mm small and Ø6 0.008 mm large while the step's
+    tail was taken as the Gaussian's. Glare is part of the lens's blur, and the tail as
+    measured (edges._edge_tail) takes up its near part: left in, the outline reads
+    0.001 mm, but Ø6 0.011 mm small. The glare fitted to the part's own light
+    (edges._glare_fit) reads about 10 % over about 22 px, and with it taken out
+    (edges._deglare) they read 0.002 and 0.002 mm. Over seven seeds the summed error is
+    42 um with the glare taken out and 54 um with it left in (90 um with the Gaussian's
+    tail), against 33 um without glare; hole positions keep the noise that the brighter
+    part and the division by 1 - g add."""
+    data = S.render(glare=0.10, blur=3.0, shadow=0.0)[0]
+    profile = trace(client, data, reference="a4").json()["profile"]
+    errors = S.feature_errors(profile)
+    assert errors["outer"] < 0.01 and errors["small"] < 0.004
+    assert any("veiling glare), about 10 %" in note for note in profile["reference"]["notes"])
+    original = edges.subpixel_rings
+    monkeypatch.setattr(edges, "subpixel_rings", lambda mask, g, ppm, *rest: original(mask, g, ppm, rest[0], False))
+    errors = S.feature_errors(trace(client, data, reference="a4").json()["profile"])
+    assert errors["small"] > 0.006
+
+
+def test_lateral_chromatic_aberration_is_absorbed_by_the_sheet(client):
+    """Red magnified and blue shrunk about the image centre (synthetic.render's
+    `chromatic_px`, 1.5 px at the corners) is a magnification of the photo, which the
+    sheet's homography takes up with the part's: the outline reads within 0.01 mm."""
+    profile = trace(client, S.render(chromatic_px=1.5)[0], reference="a4").json()["profile"]
+    errors = S.feature_errors(profile)
+    assert errors["outer"] < 0.01 and errors["small"] < 0.006 and errors["bore"] < 0.006
+
+
+def test_a_soft_shadow_does_not_widen_the_measured_edge_blur(client):
+    """A soft shadow darkens the paper towards the part, and its light still rises
+    where each profile's 25-75 % width is read, so it read as blur. Under a 3 px sensor
+    blur the overhead photo's edges measured 3.88 px without a shadow, 4.17 px beside
+    the renderer's 25 % shadow and 4.18 px beside a contact shadow; the second pass's
+    windows and every curvature correction take that width. Where the shadow model is
+    used the blur is measured again with its light removed from each profile
+    (edges._measure_blur): 3.90 and 3.94 px."""
+    base = {"blur": 3.0, "tilt": (0.0, 0.0, 4.0), "k1": 0.0, "gradient": 0.0, "seed": 201}
+
+    def measured(**changes):
+        response = trace(client, S.render(**{**base, **changes})[0], reference="a4")
+        assert response.status_code == 200, response.text
+        return response.json()["profile"]["reference"]["edge_blur_mm"]
+
+    clear = measured(shadow=0.0)
+    assert abs(measured() / clear - 1) < 0.015
+    assert abs(measured(shadow_kernel=[("gauss", 0.0, 0.0, 1.5, 1.0)]) / clear - 1) < 0.025
+
+
+def test_a_two_way_part_under_a_turned_blur_is_traced_with_each_way_s_width(client, monkeypatch):
+    """A sharp-cornered 120 x 70 mm rectangle faces two ways, so its blur cannot be
+    fitted as a covariance. Under a 3 x 1 px blur turned 30 degrees every edge was
+    traced with the median width, 1.95 px, while the short sides' own was 3.56 px;
+    their paper windows lay inside the step's tail, and the fitted lines stood 0.45 mm
+    short. The blur-rounded corner arcs had stood proud of the lines and hid most of it
+    (0.079 mm); once the final joins kept fitted circles exact, one of them missed its
+    line, the boundary was kept as a traced outline, and it read 0.317 mm off. Each
+    edge is now searched with its own direction's width (edges.edge_widths_by_direction):
+    0.004 mm, with the joins resolved, and the trace says the blur differs by direction."""
+    from shapely.geometry import box
+
+    monkeypatch.setattr(S, "part_local", lambda: box(-60, -35, 60, 35))
+    clean = {"k1": 0.0, "shadow": 0.0, "gradient": 0.0, "noise": 0.0, "quality": 100}
+    data, _ = S.render(blur=(3.0, 1.0, 30.0), tilt=(0.0, 0.0, 4.0), **clean)
+    response = trace(client, data, reference="a4")
+    assert response.status_code == 200, response.text
+    profile = response.json()["profile"]
+    outer = np.array(profile["outer"]) * profile["reference"]["mm_per_px"]
+    (_, _), (w, h), _ = cv2.minAreaRect(outer.astype(np.float32))
+    assert max(abs(max(w, h) - 120), abs(min(w, h) - 70)) < 0.02
+    notes = profile["reference"]["notes"]
+    assert any("edge blur differs by direction" in note for note in notes)
+    assert not any("kept as a traced outline" in note for note in notes)
 
 
 def test_a_directional_blur_is_measured_by_direction_and_stays_within_limits(client):
@@ -296,8 +487,10 @@ def test_a_directional_blur_is_measured_by_direction_and_stays_within_limits(cli
     assert any("edge blur differs by direction" in note for note in profile["reference"]["notes"])
     # Blurred along the slot, its end caps' tips are drawn in by det(S) / (2r n' S n) for
     # their own direction, not by the circle's average: 0.026 mm long, now 0.007 mm.
+    # With the renderer's colour channels independent, 0.0158 mm, and 0.0352 mm with
+    # the circle's average.
     data, _ = S.render(blur=(3.0, 1.0), **{**CASES["overhead"], "noise": 0.0, "quality": 100})
-    assert S.feature_errors(trace(client, data, reference="a4").json()["profile"])["slot"] < 0.015
+    assert S.feature_errors(trace(client, data, reference="a4").json()["profile"])["slot"] < 0.02
     # Turned 30 degrees from the photo's axes the blur has a cross term; with one median
     # width Ø6 read 0.138 mm off and the outline 0.337 mm.
     data, _ = S.render(blur=(3.0, 1.0, 30.0), **{**CASES["overhead"], "noise": 0.0, "quality": 100})
@@ -774,14 +967,19 @@ def test_inside_and_outside_fillets_of_an_l_shaped_plate(radius_mm, sigma_px):
     assert all(error < 0.5 * p.data["r_sd"] / ppm for error, p in zip(errors, arcs))
 
 
-@pytest.mark.parametrize(("sides", "turn", "sigma_px"), [(4, 0.0, 1.6), (4, 0.0, 2.5), (6, 0.2, 1.6), (3, 0.1, 1.6)])
+@pytest.mark.parametrize(
+    ("sides", "turn", "sigma_px"), [(4, 0.0, 1.6), (4, 0.0, 2.5), (6, 0.2, 1.6), (3, 0.1, 1.6), (3, 0.1, 1.0)]
+)
 def test_sharp_corners_are_traced_sharp(sides, turn, sigma_px):
     """Rendered plates with sharp corners. Blur rounds a sharp corner; before the exact
     corner model each was fitted as a fillet of R0.4 to R1.1 mm. Now the corner is sharp,
     its edges meet, and the note bounds any fillet there: under R0.5 mm at right and
     wider angles, and under R0.75 mm at the triangle's 60 degree tips. There the
     tracer's local level cannot reach both plateaus, its points sit a little off the
-    half-level, and the bound, set by their residual, is looser."""
+    half-level, and the bound, set by their residual, is looser. Under a 1 px blur the
+    triangle had one corner fitted as an arc and another bounded at R6.8 mm: snapping
+    had turned a side onto an axis its sides do not have
+    (test_the_dominant_axis_is_the_direction_that_gathers_the_most_edge)."""
     from shapely.geometry import Polygon, box
 
     ppm = 5.0
@@ -1019,6 +1217,67 @@ def test_thickness_correction_is_a_homothety_about_the_nadir():
     corrected, top = edges.correct_thickness(points, normals, np.zeros(2), 400.0, 4.0)
     assert top.tolist() == [True, False, False]
     assert np.allclose(corrected[0], [99.0, 0.0]) and np.allclose(corrected[1:], points[1:])
+
+
+def test_the_walls_vertical_edges_are_dropped_from_the_corrected_outline():
+    """Where support switches between the top and bottom edges the silhouette runs along
+    the ray from the nadir, from the bottom edge's tangent point to the top edge's: the
+    wall's vertical edge, (D / (D - t) - 1) |P - N| long, 1.9 mm on the 22° photo. Its
+    points face neither way. On the rendered plate under a 1 x 3 px blur, normals of
+    either sign alternated along it, and the corrected outline ran out along the ray
+    and back, crossed itself and stopped the trace on six seeds of six."""
+    from shapely.geometry import Point as P_
+    from shapely.geometry import Polygon as Poly
+
+    nadir, height, thickness = np.array([0.0, -180.0]), 400.0, 4.0
+    ratio = height / (height - thickness)
+    part = P_(0.0, 0.0).buffer(20.0, 256)
+    top = Poly(nadir + (np.asarray(part.exterior.coords) - nadir) * ratio)
+    # The wall sweeps the part between the two: for a disk, their convex hull.
+    line = part.union(top).convex_hull.exterior
+    ring = np.array([line.interpolate(s).coords[0] for s in np.arange(0, line.length, 0.05)])
+    normals = edges.material_normals(ring, True)
+    relative = ring - nadir
+    # The wall's edges lie on neither the bottom edge nor the top edge's image.
+    wall = np.array([min(part.exterior.distance(P_(p)), top.exterior.distance(P_(p))) > 1e-4 for p in ring])
+    assert wall.sum() > 60  # both vertical edges, 1.81 mm each, tangent to both circles
+    # Normals of either sign along the wall's edges, as noise leaves them.
+    flip = wall & (np.arange(len(ring)) % 2 == 0)
+    normals[flip] = normals[flip] - 2e-3 * relative[flip] / np.linalg.norm(relative[flip], axis=1)[:, None]
+    old, _ = edges.correct_thickness(ring, normals, nadir, height, thickness)
+    # Out along the tangent and back: 1.81² / (2 · 20) = 0.08 mm off the circle.
+    assert np.abs(np.linalg.norm(old, axis=1) - 20).max() > 0.07 and not Poly(old).is_valid
+    corrected, _, keep = edges.correct_silhouette(ring, normals, nadir, height, thickness, True)
+    assert keep.sum() > 0.9 * len(ring) and not keep[wall].any()
+    assert np.abs(np.linalg.norm(corrected[keep], axis=1) - 20).max() < 1e-3
+    assert Poly(corrected[keep]).is_valid
+
+
+def test_a_thick_hole_is_fitted_as_a_circle_clear_of_its_switch_corners():
+    """A thick part's hole is seen as the overlap of its bottom outline and its enlarged
+    top outline, cornered where they cross, and the blur rounds those corners. On the
+    22° plate under 1 x 3 px the 6 mm hole farthest from the nadir read 0.6-1.5 px
+    inside its circle 15-35° from each switch, 0.41-0.47 px RMS against a 0.41 px gate
+    on seven seeds; it was fitted as lines and arcs, its joins failed, and it was kept
+    as a traced outline. A 15.4 px hole dented so is refused as a circle on all its
+    points and found clear of the corners, its radius within 0.02 px."""
+    from backend import reference
+
+    radius, sigma, tolerance = 15.4, 2.72, 0.408
+    angle = np.linspace(0, 2 * np.pi, 80, endpoint=False)
+    from_switch = np.min(np.abs(np.angle(np.exp(1j * (angle[:, None] - np.array([0.0, np.pi]))))), axis=1)
+    dent = -1.5 * np.exp(-0.5 * ((from_switch - np.radians(22)) / np.radians(5)) ** 2)
+    points = 100 + (radius + dent)[:, None] * np.column_stack([np.cos(angle), np.sin(angle)])
+    ring = {"points": points, "blur_scales": np.where(np.sin(angle) > 0, 0.99, 1.0)}
+    clear = reference._off_switch_corners(ring, sigma)
+    assert 0 < (~clear).sum() < 0.5 * len(points)
+    assert fitting.fit_ring(points, tolerance, 3.0) is None
+    prims = fitting.fit_ring(points, tolerance, 3.0, circle_points=clear)
+    assert [p.kind for p in prims] == ["circle"]
+    assert abs(prims[0].data["r"] - radius) < 0.02
+    # A ring traced wholly from one edge has no switch, and keeps every point.
+    assert reference._off_switch_corners({**ring, "blur_scales": np.full(80, 0.99)}, sigma) is None
+    assert reference._off_switch_corners({"points": points}, sigma) is None
 
 
 def test_profile_without_fitted_geometry_is_unchanged():

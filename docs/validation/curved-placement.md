@@ -1,7 +1,7 @@
 # Conservative curved placement — November 11, 2026
 
 Candidate branch `codex/curved-bed-envelope`, based on `main` at `5cebd27`,
-in `/home/bartytime/.codex/worktrees/picad-curve-fit`. Work preserved the original
+in `/workspace/picad-curve-fit`. Work preserved the original
 checkout, the merged preview, and the earlier split-plan candidate.
 
 ## Reproduced before the change

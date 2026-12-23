@@ -59,7 +59,7 @@ does not recover missing source-circle information.
 
 The **3MF** export contains millimeter geometry with separate objects for split output. Each object uses welded mesh indices and retains its assembly position. Individual split pieces in the Parts ZIP and slicer packages are normalized to XY zero and Z zero. A neutral 3MF does not contain printer, filament, process, support or multi-material settings.
 
-Choose **Bambu Studio** or **PrusaSlicer** in the export dialog for a tailored ZIP with geometry, editable recipe, part files, instructions and SHA-256 manifest. Choose native presets and review placement in the receiving slicer. See [slicer integration](slicers.md) for optional local opening and version/install boundaries.
+Choose **Bambu Studio**, **PrusaSlicer** or **QIDI Studio** in the export dialog for a tailored ZIP with geometry, editable recipe, part files, instructions and SHA-256 manifest. Choose native presets and review placement in the receiving slicer. See [slicer integration](slicers.md) for optional local opening and version/install boundaries.
 
 Also use **Save project** if you need the endpoint-reference and independent-height
 notes entered in the browser. The handoff ZIP's server-generated `project.json`
@@ -110,7 +110,7 @@ Like the DXF, the SVG is a flat profile. It holds no thickness, toolpaths, cutti
 
 ## PDF: a 1:1 drawing to print
 
-Use the PDF to check the outline against the real part before cutting or printing anything. Print it, lay the part on the paper, and look at every edge and hole. It also works as a paper template: each round hole carries a centre mark.
+Use the PDF to check the outline against the real part before cutting or printing anything. Print it, lay the part on the paper, and look at every edge and hole. It also works as a paper template: on a single-piece fitted (reference-sheet) outline, each hole fitted as a circle carries a centre mark. Polygon-traced holes and split pieces have no centre marks.
 
 - **Print at 100 %**, which print dialogs also call "actual size". Do not fit the page to the paper.
 - **Measure both rulers.** The page has a 100 mm ruler along each axis. A printer can scale the two directions differently, so measure both. If one reads 99.5 mm, every dimension in that direction is 0.5 % small.
@@ -145,7 +145,7 @@ The cuts create no alignment pins, joints, glue allowance, clearance, or kerf co
 
 Use **Save project** in the header, or **Save editable project recipe** in Export, to download a JSON recipe: version 2 for a polygon-only profile, or version 3 when the profile contains fitted primitives or reference-sheet evidence. Restore it through **Photo → Browse files**, using the same chooser as an image. The app rebuilds from the source outline, measured inputs, and saved design/print settings; restoration does not require re-tracing a photograph. Versions 1, 2 and 3 import; version 1 uses default design settings.
 
-Save before refreshing or leaving the page. The workbench does not provide automatic project persistence; a fresh page starts with the sample.
+Save before refreshing or leaving the page. You can also save a browser-local snapshot through **Project library → Save current snapshot**. A fresh Flat part page starts with the sample. Reopen a saved snapshot to generate fresh exports, or use **Download recipe** to take the same editable model inputs to another browser. Tags, notes and print attempts stay with the library entry. See [the snapshot workflow](workflows.md#save-snapshots-and-record-prints).
 
 The project recipe preserves the traced coordinates, source width/thickness, XY/thickness design scales, geometry-detail mode, color/material choices, printer settings, and split plan needed to regenerate the result. Design percentages remain separate from the source measurements. Color/material choices also appear in a split bundle's manifest; STEP, STL, DXF, and SCAD do not encode them. The recipe is not a substitute for the original physical measurement, nor a general-purpose CAD exchange format.
 
@@ -160,11 +160,25 @@ saving again. This does not change an otherwise current CAD model.
 
 Keep a separately named copy of the original photo when provenance matters. The recipe **does not include the photograph**. A restored project therefore displays an outline-only source view; saved reference endpoints retain their working-image frame and can be adjusted numerically. Upload a photograph if you want to trace again; it starts a new source rather than attaching the old reference to a different image.
 
+Shape designer files preserve the original composition of additions and cutouts. Save the design there if you need to edit those shapes later. A workbench recipe created after the handoff stores the generated outline. See [Shape designer](shape-designer.md).
+
 ## Keep revisions consistent
 
 Changing a photo, outline, reference width, thickness, or other geometry setting makes the previous result outdated. Rebuild the model before exporting it. If a rebuild fails, an earlier preview may remain visible to help recovery, but it must not be presented as the result of the new settings.
 
 The preview and download links returned by a successful build belong to that build. The interface releases superseded builds, and its current build when its page is closed or reloaded. Remaining temporary server artifacts expire after one hour. Download files and recipes you want to keep; old links are not an archive. If the result has expired or been cleared, rebuild the current settings to obtain fresh links.
+
+## Relief and lithophane exports
+
+The [relief studio](relief.md) produces a different set of files:
+
+- **STL** and **3MF:** one closed, outward-oriented mesh in millimetres, with its flat base at Z zero and the picture's top-left at the far-left, high-Y corner.
+- **Height map PNG:** 16-bit grayscale, one pixel per surface point. Black is the thinnest wall and white the thickest.
+- **Blender ZIP:** an editable scene that rebuilds the same solid (see [Blender](relief.md#blender)).
+- **Settings JSON:** the relief recipe, without the picture.
+- **Calibration wedge** (lithophanes only): an eight-step STL.
+
+Each build reports its mesh topology and two independent volume calculations. Check them with the independent mesh checker as for any STL; a relief is a single closed solid of genus 0.
 
 ## A practical import checklist
 

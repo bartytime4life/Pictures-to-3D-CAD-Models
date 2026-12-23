@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
 import {
   ArrowCounterClockwise,
   ArrowSquareOut,
   ArrowsHorizontal,
+  ArrowsOut,
   Camera,
   CheckCircle,
   Cube,
@@ -11,10 +12,13 @@ import {
   Eye,
   EyeSlash,
   FloppyDisk,
+  FolderOpen,
   Image as ImageIcon,
   Info,
+  Minus,
   PencilSimple,
   Polygon,
+  Plus,
   Question,
   Ruler,
   SpinnerGap,
@@ -23,9 +27,27 @@ import {
   WarningCircle,
   X,
 } from '@phosphor-icons/react';
+import AppHeader from './AppHeader';
+import { useStudioActive } from './StudioActivity';
+import { workbenchEntry } from './workspaceNavigation';
+import { publishTemporaryExportsCleared, temporaryExportGeneration } from './temporaryExports';
+import { takeHandoff } from './handoff';
 import ModelViewer from './ModelViewer';
 import LocalAssistant from './LocalAssistant';
 import PrintSettings from './PrintSettings';
+import QuickEdit from './QuickEdit';
+import PrintPreparation from './PrintPreparation';
+import ProjectLibrary from './ProjectLibrary';
+import { downloadProjectRecipe, profileBounds } from './projectRecipe';
+import { studioJsonBlob } from './studioFiles';
+import BackgroundRemoval, { type BackgroundPreview } from './BackgroundRemoval';
+import {
+  createDesignHistory,
+  sameDesign,
+  recordDesignChange,
+  undoDesignChange,
+  redoDesignChange,
+} from './designHistory';
 import ReferenceCalibration from './ReferenceCalibration';
 import SheetReference from './SheetReference';
 import SlicerHandoff from './SlicerHandoff';
@@ -59,7 +81,7 @@ import type {
   TraceResult,
 } from './types';
 
-type ModalName = 'photo' | 'trace' | 'guide' | 'export' | null;
+type ModalName = 'photo' | 'trace' | 'guide' | 'export' | 'projects' | null;
 type Unit = 'mm' | 'in';
 // What "Try again" repeats. It names the failed operation rather than capturing it, so a retry
 // always runs with the inputs on screen when it is clicked, never with an earlier render's.
@@ -126,17 +148,6 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong. Try again.';
 }
 
-function downloadJson(recipe: ProjectRecipe) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${recipe.name.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'part'}.cad-project.json`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function parseRecipe(value: unknown): ProjectRecipe {
   const recipe = value as Partial<ProjectRecipe> | null;
   if (
@@ -198,7 +209,7 @@ function parseRecipe(value: unknown): ProjectRecipe {
       )
     )
       throw new Error('This project outline is outside its reference working image.');
-    const calculated = referenceWidth(evidence, getBounds(profile).width);
+    const calculated = referenceWidth(evidence, profileBounds(profile).width);
     if (
       !Number.isFinite(calculated) ||
       Math.abs(calculated - recipe.width_mm!) > Math.max(1e-6, recipe.width_mm! * 1e-8)
@@ -230,14 +241,6 @@ function parseRecipe(value: unknown): ProjectRecipe {
   }
   if (recipe.version !== 1) recipe.design = parseDesign(recipe.design);
   return recipe as ProjectRecipe;
-}
-
-function getBounds(profile: Profile) {
-  const xs = profile.outer.map((p) => p[0]);
-  const ys = profile.outer.map((p) => p[1]);
-  const x = Math.min(...xs),
-    y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 function Modal({
@@ -295,16 +298,34 @@ function SourceCanvas({
   trace,
   showOutline,
   widthLabel,
+  imageUrl,
 }: {
   trace: TraceResult | null;
   showOutline: boolean;
   widthLabel: string;
+  imageUrl?: string;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!trace || !canvas.current || !container.current) return;
+  const active = useStudioActive();
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const sourceImage = useMemo(() => {
     const image = new window.Image();
+    if (trace?.image.data_url) image.src = imageUrl ?? trace.image.data_url;
+    return image;
+  }, [trace, imageUrl]);
+  const fit = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+  const changeZoom = (factor: number) =>
+    setZoom((value) => Math.min(8, Math.max(0.5, value * factor)));
+  useEffect(fit, [trace]);
+  useEffect(() => {
+    if (!active || !trace || !canvas.current || !container.current) return;
+    const image = sourceImage;
     let disposed = false;
     const draw = () => {
       if (disposed || !canvas.current || !container.current) return;
@@ -313,12 +334,20 @@ function SourceCanvas({
       if (!ctx) return;
       const width = container.current.clientWidth,
         height = container.current.clientHeight;
+      if (!width || !height) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       el.width = width * dpr;
       el.height = height * dpr;
       ctx.scale(dpr, dpr);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
+      if (imageUrl) {
+        const cell = 16;
+        ctx.fillStyle = '#d4dce0';
+        for (let y = 0; y < height; y += cell)
+          for (let x = 0; x < width; x += cell)
+            if ((x / cell + y / cell) % 2 === 0) ctx.fillRect(x, y, cell, cell);
+      }
       const b = trace.bounds;
       const marginX = b.width * 0.09;
       const marginY = Math.max(b.height * 0.48, b.width * 0.17);
@@ -328,9 +357,34 @@ function SourceCanvas({
         width: b.width + marginX * 2,
         height: b.height + marginY * 2,
       };
-      const scale = Math.min(width / crop.width, height / crop.height);
-      const ox = (width - crop.width * scale) / 2 - crop.x * scale;
-      const oy = (height - crop.height * scale) / 2 - crop.y * scale;
+      // Fit the outline and its ruler into the space left by the actual controls.
+      // The filename strip and inspection hint overlay this canvas, so the canvas
+      // edge alone is not a safe lower bound, especially on a phone.
+      const tools = container.current.querySelector<HTMLElement>('.source-inspection-tools');
+      const hint = container.current.querySelector<HTMLElement>('.source-inspection-hint');
+      const caption =
+        container.current.parentElement?.querySelector<HTMLElement>('.source-caption');
+      const contentTop = width < 480 && tools ? tools.offsetTop + tools.offsetHeight + 12 : 12;
+      const contentBottom = Math.min(
+        height - 12,
+        hint?.offsetHeight ? hint.offsetTop - 12 : height,
+        caption?.offsetHeight ? caption.offsetTop - 12 : height,
+      );
+      const profileBottom = Math.max(contentTop + 1, contentBottom - (widthLabel ? 60 : 0));
+      const fitScale = Math.min(
+        width / crop.width,
+        height / crop.height,
+        Math.max(1, width - 32) / b.width,
+        (profileBottom - contentTop) / b.height,
+      );
+      const fittedHalfHeight = (b.height * fitScale) / 2;
+      const centerY = Math.min(
+        Math.max(height / 2, contentTop + fittedHalfHeight),
+        profileBottom - fittedHalfHeight,
+      );
+      const scale = fitScale * zoom;
+      const ox = width / 2 - (b.x + b.width / 2) * scale + pan.x;
+      const oy = centerY - (b.y + b.height / 2) * scale + pan.y;
       if (trace.image.data_url && image.complete && image.naturalWidth) {
         ctx.drawImage(image, ox, oy, trace.image.width * scale, trace.image.height * scale);
       }
@@ -363,7 +417,7 @@ function SourceCanvas({
       const x1 = ox + b.x * scale,
         x2 = ox + (b.x + b.width) * scale;
       const bottom = oy + (b.y + b.height) * scale;
-      const y = Math.min(height - 26, bottom + 44);
+      const y = Math.min(contentBottom - 16, bottom + 44);
       if (widthLabel && y > bottom + 12) {
         ctx.strokeStyle = '#00b9e8';
         ctx.lineWidth = 1.3;
@@ -390,29 +444,73 @@ function SourceCanvas({
         ctx.font = '500 17px "JetBrains Mono Variable",monospace';
         const textWidth = ctx.measureText(widthLabel).width;
         ctx.fillStyle = '#f9fafb';
-        ctx.fillRect(width / 2 - textWidth / 2 - 13, y - 16, textWidth + 26, 32);
+        const labelX = (x1 + x2) / 2;
+        ctx.fillRect(labelX - textWidth / 2 - 13, y - 16, textWidth + 26, 32);
         ctx.strokeStyle = '#00b9e8';
-        ctx.strokeRect(width / 2 - textWidth / 2 - 13, y - 16, textWidth + 26, 32);
+        ctx.strokeRect(labelX - textWidth / 2 - 13, y - 16, textWidth + 26, 32);
         ctx.fillStyle = '#202a30';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(widthLabel, width / 2, y + 1);
+        ctx.fillText(widthLabel, labelX, y + 1);
       }
     };
     const observer = new ResizeObserver(draw);
     observer.observe(container.current);
     image.onload = draw;
-    if (trace.image.data_url) image.src = trace.image.data_url;
     draw();
     return () => {
       disposed = true;
+      image.onload = null;
       observer.disconnect();
     };
-  }, [trace, showOutline, widthLabel]);
+  }, [trace, showOutline, widthLabel, imageUrl, zoom, pan, active, sourceImage]);
   return (
-    <div className="source-canvas" ref={container}>
+    <div
+      className="source-canvas"
+      ref={container}
+      data-background={imageUrl ? 'removed' : 'original'}
+      data-source-zoom={zoom.toFixed(2)}
+      role="region"
+      aria-label="Source inspection. Drag to pan; arrow keys to move, plus or minus to zoom, zero to fit."
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const moves: Record<string, [number, number]> = {
+          ArrowLeft: [-30, 0],
+          ArrowRight: [30, 0],
+          ArrowUp: [0, -30],
+          ArrowDown: [0, 30],
+        };
+        if (moves[event.key]) {
+          event.preventDefault();
+          const [x, y] = moves[event.key];
+          setPan((value) => ({ x: value.x + x, y: value.y + y }));
+        } else if (['+', '=', '-', '0'].includes(event.key)) {
+          event.preventDefault();
+          if (event.key === '0') fit();
+          else changeZoom(event.key === '-' ? 1 / 1.25 : 1.25);
+        }
+      }}
+    >
       <canvas
         ref={canvas}
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
+        }}
+        onPointerMove={(event) => {
+          if (drag.current)
+            setPan({
+              x: drag.current.panX + event.clientX - drag.current.x,
+              y: drag.current.panY + event.clientY - drag.current.y,
+            });
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
         role="img"
         aria-label={
           trace
@@ -420,14 +518,42 @@ function SourceCanvas({
             : 'No source photo loaded'
         }
       />
+      <div className="source-inspection-tools" role="group" aria-label="Source zoom">
+        <button
+          type="button"
+          aria-label="Zoom source out"
+          onClick={() => changeZoom(1 / 1.25)}
+          disabled={zoom <= 0.5}
+        >
+          <Minus size={18} />
+        </button>
+        <output aria-live="polite">{Math.round(zoom * 100)}%</output>
+        <button
+          type="button"
+          aria-label="Zoom source in"
+          onClick={() => changeZoom(1.25)}
+          disabled={zoom >= 8}
+        >
+          <Plus size={18} />
+        </button>
+        <button type="button" aria-label="Fit source image" onClick={fit}>
+          <ArrowsOut size={18} />
+        </button>
+      </div>
+      <span className="source-inspection-hint">Drag to inspect · dimensions stay unchanged</span>
     </div>
   );
 }
 
 export default function App() {
+  const active = useStudioActive();
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const [name, setName] = useState('Mounting plate');
   const [editingName, setEditingName] = useState(false);
   const [trace, setTrace] = useState<TraceResult | null>(null);
+  const [backgroundPreview, setBackgroundPreview] = useState<BackgroundPreview | null>(null);
+  const [prepareOpen, setPrepareOpen] = useState(false);
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [model, setModel] = useState<ModelResult | null>(null);
   const modelRef = useRef<ModelResult | null>(null);
@@ -459,6 +585,9 @@ export default function App() {
   const [draftSheet, setDraftSheet] = useState<SheetChoice>(NO_SHEET);
   const [draftSnap, setDraftSnap] = useState(true);
   const [design, setDesign] = useState<DesignSettings>({ ...DEFAULT_DESIGN });
+  const [designHistory, setDesignHistory] = useState(createDesignHistory);
+  const lastValidDesign = useRef(design);
+  const historyEditKey = useRef<string | undefined>(undefined);
   const [assistantUndo, setAssistantUndo] = useState<{
     trace: TraceResult | null;
     detail: Detail;
@@ -481,6 +610,7 @@ export default function App() {
   const [retry, setRetry] = useState<RetryAction | null>(null);
   const [notice, setNotice] = useState('');
   const [modal, setModal] = useState<ModalName>(null);
+  const [entryRevision, setEntryRevision] = useState(0);
   const [outline, setOutline] = useState(true);
   const [resetKey, setResetKey] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -513,6 +643,9 @@ export default function App() {
         }
       : null;
   const designIssue = designError(design, sourceSize);
+  useEffect(() => {
+    if (!designIssue) lastValidDesign.current = design;
+  }, [design, designIssue]);
   const buildReady = dimensionsValid && !designIssue;
   const current = !!model && model.revision === String(revision);
   const stale = !!model && !current;
@@ -559,18 +692,57 @@ export default function App() {
     const previous = modelRef.current;
     modelRef.current = result;
     setModel(result);
-    if (result.design) setDesign(result.design);
+    if (result.design) {
+      if (!sameDesign(design, result.design)) setDesignHistory(createDesignHistory());
+      setDesign(result.design);
+    }
     if (previous && previous.id !== result.id) releaseModel(previous.id);
   }
   function projectName() {
     return cleanName(name);
   }
-  function invalidate() {
+  function invalidate(clearHistory = true) {
+    if (clearHistory) {
+      setDesignHistory(createDesignHistory());
+      historyEditKey.current = undefined;
+    }
     setAssistantUndo(null);
     const next = ++revisionRef.current;
     setRevision(next);
     setNotice('');
     return String(next);
+  }
+  function changeDesign(next: DesignSettings, editKey?: string) {
+    if (busy || sameDesign(design, next)) return;
+    // A numeric replacement is one edit, even when intermediate keystrokes are
+    // invalid or happen to form a valid number. Never put a draft in history.
+    if (!designError(next, sourceSize)) {
+      const previous = lastValidDesign.current;
+      const changed = !sameDesign(previous, next);
+      if (designError(previous, sourceSize)) setDesignHistory(createDesignHistory());
+      else if (changed && (!editKey || historyEditKey.current !== editKey))
+        setDesignHistory((history) => recordDesignChange(history, previous, next));
+      lastValidDesign.current = next;
+      if (changed || !editKey) historyEditKey.current = editKey;
+    }
+    setDesign(next);
+    invalidate(false);
+    setError('');
+  }
+  function travelDesign(direction: 'undo' | 'redo') {
+    if (busy) return;
+    historyEditKey.current = undefined;
+    const valid = lastValidDesign.current;
+    const result =
+      direction === 'undo'
+        ? undoDesignChange(designHistory, valid)
+        : redoDesignChange(designHistory, valid);
+    if (!result) return;
+    setDesign(result.design);
+    setDesignHistory(result.history);
+    invalidate(false);
+    setError('');
+    setNotice('Design settings restored. Update the preview before exporting.');
   }
   /** Show (or clear) an error. Only an error given its own retry action offers "Try again". */
   function setError(message: string, retryAction: RetryAction | null = null) {
@@ -630,9 +802,14 @@ export default function App() {
     appendSheetFields(body, sheet, sheetThickness, snapIntent, fallback);
     return api<TraceResult>('/api/trace', { method: 'POST', body });
   }
-  /** A sheet-size mismatch found from the photo's proportions outranks routine notices. */
-  function sheetMismatch(result: TraceResult) {
-    return result.warnings.find((w) => w.includes('proportions in the photo differ')) ?? '';
+  /** Keep scale evidence visible before routine next-step guidance. */
+  function sheetCalibrationNotice(result: TraceResult) {
+    return (
+      result.warnings.find((w) => w.includes('proportions in the photo differ')) ??
+      result.warnings.find((w) => w.startsWith('Sheet orientation uses')) ??
+      result.warnings.find((w) => w.startsWith("Perspective makes the sheet's long edges")) ??
+      ''
+    );
   }
   /** Use the sheet scale of a reference-sheet trace as the outside width. */
   function applySheetWidth(result: TraceResult) {
@@ -666,13 +843,17 @@ export default function App() {
   }
 
   async function loadPhoto(file: File, isSample = false) {
+    // A photo handed over from the library opens while the initial "Loading sample…" state is
+    // still set, so a refusal here must end it rather than leave every control disabled.
     if (file.size > MAX_PHOTO) {
       setError('This photo is too large. Choose an image smaller than 32 MiB.');
+      setBusy(null);
       return;
     }
     const sheetIssue = isSample ? null : sheetChoiceError(sheetChoice);
     if (sheetIssue) {
       setError(sheetIssue);
+      setBusy(null);
       return;
     }
     const sequence = ++sequenceRef.current;
@@ -719,7 +900,7 @@ export default function App() {
         setWidth(fromSheet.toFixed(4));
         setWidthMm(fromSheet);
         setNotice(
-          sheetMismatch(result) ||
+          sheetCalibrationNotice(result) ||
             `Outline traced on the ${sheetLabel(result.profile.reference.kind)}; the width comes from the sheet. Enter the measured thickness, then build.`,
         );
         window.setTimeout(() => document.getElementById('thickness')?.focus(), 0);
@@ -744,6 +925,9 @@ export default function App() {
   async function loadSample() {
     startBusy('Loading sample…');
     setError('');
+    // Leaving the workbench while the sample downloads must not start a trace and build whose
+    // model nobody would own or release.
+    const sequence = ++sequenceRef.current;
     try {
       const response = await fetch('/sample.png');
       if (!response.ok)
@@ -751,19 +935,65 @@ export default function App() {
           'The sample image could not be loaded. Upload your own photo to get started.',
         );
       const blob = await response.blob();
+      if (sequence !== sequenceRef.current) return;
       await loadPhoto(new File([blob], 'mounting-plate.png', { type: 'image/png' }), true);
     } catch (err) {
+      if (sequence !== sequenceRef.current) return;
       setError(errorText(err), { kind: 'sample' });
       setBusy(null);
     }
   }
 
   useEffect(() => {
-    void loadSample();
+    // Opening a file or saved project must not first build an unrelated demonstration.
+    const handed = takeHandoff('workbench');
+    if (!handed && workbenchEntry(window.location.hash)) {
+      setName('Untitled part');
+      setSample(false);
+      setWidth('');
+      setThickness('');
+      setWidthMm(NaN);
+      setThicknessMm(NaN);
+      setBusy(null);
+      return () => {
+        sequenceRef.current++;
+      };
+    }
+    void (handed
+      ? handed.name.toLowerCase().endsWith('.json')
+        ? restoreProject(handed)
+        : loadPhoto(handed)
+      : loadSample());
     return () => {
       sequenceRef.current++;
     };
   }, []);
+  useEffect(() => {
+    const changed = () => setEntryRevision((previous) => previous + 1);
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  useEffect(() => {
+    if (!active) {
+      setModal(null);
+      return;
+    }
+    if (busy) return;
+    const handed = takeHandoff('workbench');
+    if (handed) {
+      void (handed.name.toLowerCase().endsWith('.json')
+        ? restoreProject(handed)
+        : loadPhoto(handed));
+      return;
+    }
+    const entry = workbenchEntry(window.location.hash);
+    if (!entry) return;
+    // Consume only when the mounted workspace is active and idle. Repeating an entry link
+    // works again, while normal workspace navigation keeps the current document intact.
+    window.history.replaceState(window.history.state, '', '#workbench');
+    if (entry === 'sample') void loadSample();
+    else setModal(entry);
+  }, [active, busy, entryRevision]);
   useEffect(() => {
     // Release this tab's temporary model files when the page goes away, so reloads and closed
     // tabs do not fill the service's job limit. A page restored from the back/forward cache has
@@ -785,6 +1015,9 @@ export default function App() {
     return () => {
       window.removeEventListener('pagehide', release);
       window.removeEventListener('pageshow', restored);
+      // If the workbench is ever unmounted without the page going away, its model would
+      // otherwise hold a temporary-storage slot until it expires.
+      release();
     };
   }, []);
   useEffect(() => {
@@ -793,17 +1026,17 @@ export default function App() {
   useEffect(() => {
     // Disabling a focused control during busy work drops focus to the page body. Return it once
     // the work and any dialog it opened are finished, unless the user has focused something else.
-    if (busy || modal) return;
+    if (busy || modal || !active) return;
     const target = pendingFocusRef.current;
     pendingFocusRef.current = null;
-    const active = document.activeElement;
+    const focused = document.activeElement;
     if (
       target?.isConnected &&
       !target.matches(':disabled') &&
-      (!active || active === document.body)
+      (!focused || focused === document.body)
     )
       target.focus();
-  }, [busy, modal]);
+  }, [busy, modal, active]);
 
   async function buildModel(openExport = false) {
     if (!trace || !buildReady || busy) return;
@@ -853,7 +1086,7 @@ export default function App() {
       const result = await requestModel(profile, width, thicknessMm, projectName(), rev);
       if (sequence === sequenceRef.current && String(revisionRef.current) === rev) {
         installModel(result);
-        if (openExport) {
+        if (openExport && activeRef.current) {
           setExportError('');
           setModal('export');
         } else
@@ -908,7 +1141,7 @@ export default function App() {
       if (result.profile.reference) {
         applySheetWidth(result);
         setNotice(
-          sheetMismatch(result) ||
+          sheetCalibrationNotice(result) ||
             `Outline traced on the ${sheetLabel(result.profile.reference.kind)}. The width comes from the sheet; your own width measurement is now an independent check.`,
         );
       } else if (referenceCalibration) {
@@ -1044,7 +1277,7 @@ export default function App() {
       // Saved names may predate, or bypass, the rule the service enforces.
       const restoredName = cleanName(recipe.name);
       const restoredDesign = recipe.version !== 1 ? recipe.design! : { ...DEFAULT_DESIGN };
-      const bounds = getBounds(recipe.profile);
+      const bounds = profileBounds(recipe.profile);
       if (bounds.width <= 0 || bounds.height <= 0)
         throw new Error('The project outline has no area.');
       const restoredError = designError(restoredDesign, {
@@ -1138,6 +1371,11 @@ export default function App() {
     setDragging(false);
     chooseFile(event.dataTransfer.files?.[0]);
   }
+  function leaveDrag(event: DragEvent) {
+    // Moving onto a child (the canvas, the drop overlay) also fires dragleave; only leaving
+    // the drop target itself ends the drag, so the overlay does not flicker on and off.
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+  }
   function changeUnit(next: Unit) {
     if (next === unit) return;
     const factor = next === 'in' ? 25.4 : 1;
@@ -1164,39 +1402,47 @@ export default function App() {
     setDraftSnap(snap);
     setModal('trace');
   }
-  function saveProject() {
-    if (!trace || !buildReady) return;
+  function readProjectRecipe():
+    { recipe: ProjectRecipe } | { issue: string; target?: 'height' | 'decision' } {
+    if (!trace || !buildReady) return { issue: 'Set valid dimensions and design settings first.' };
     const heightIssue = measuredHeightError(measuredHeight, unitFactor);
-    if (heightIssue) {
-      setModal(null);
-      setMeasurementReview((value) => ({ request: value.request + 1, target: 'height' }));
-      setError(heightIssue);
-      return;
-    }
+    if (heightIssue) return { issue: heightIssue, target: 'height' };
     const check = heightCheckDraft(heightAllowance, heightBound, unitFactor);
     if (check.error || (check.value && !measuredHeight.trim())) {
-      setModal(null);
-      setMeasurementReview((value) => ({
-        request: value.request + 1,
+      return {
+        issue:
+          check.error ?? 'Enter an independent height measurement, or clear both decision inputs.',
         target: check.error ? 'decision' : 'height',
-      }));
-      setError(
-        check.error ?? 'Enter an independent height measurement, or clear both decision inputs.',
-      );
+      };
+    }
+    return {
+      recipe: {
+        format: 'pictures-to-cad',
+        version: trace.profile.primitives || trace.profile.reference ? 3 : 2,
+        name: projectName(),
+        profile: trace.profile,
+        width_mm: widthMm,
+        thickness_mm: thicknessMm,
+        design,
+        ...(referenceCalibration ? { reference_calibration: referenceCalibration } : {}),
+        ...(measuredHeight.trim()
+          ? { measured_height_mm: Number(measuredHeight) * unitFactor }
+          : {}),
+        ...(check.value ? { height_check: check.value } : {}),
+      },
+    };
+  }
+  function saveProject() {
+    if (!trace || !buildReady) return;
+    const result = readProjectRecipe();
+    if ('issue' in result) {
+      const { issue, target } = result;
+      setModal(null);
+      if (target) setMeasurementReview((value) => ({ request: value.request + 1, target }));
+      setError(issue);
       return;
     }
-    downloadJson({
-      format: 'pictures-to-cad',
-      version: trace.profile.primitives || trace.profile.reference ? 3 : 2,
-      name: projectName(),
-      profile: trace.profile,
-      width_mm: widthMm,
-      thickness_mm: thicknessMm,
-      design,
-      ...(referenceCalibration ? { reference_calibration: referenceCalibration } : {}),
-      ...(measuredHeight.trim() ? { measured_height_mm: Number(measuredHeight) * unitFactor } : {}),
-      ...(check.value ? { height_check: check.value } : {}),
-    });
+    downloadProjectRecipe(result.recipe);
     setNotice(
       'Project download started. Your outline, measurements and design settings are included; the photo is not.',
     );
@@ -1206,12 +1452,16 @@ export default function App() {
     const exportedModel = model;
     const downloadUrl = model.downloads[kind];
     if (!downloadUrl) return;
+    const exportsGeneration = temporaryExportGeneration();
+    const exportsStillExist = () => exportsGeneration === temporaryExportGeneration();
     setDownloading(kind);
     setExportError('');
     try {
       const response = await fetch(downloadUrl, { signal: AbortSignal.timeout(30000) });
+      if (!exportsStillExist()) return;
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        if (!exportsStillExist()) return;
         if (response.status === 404 || response.status === 410) {
           invalidate();
           setModal(null);
@@ -1226,6 +1476,7 @@ export default function App() {
         );
       }
       const blob = await response.blob();
+      if (!exportsStillExist()) return;
       if (
         modelRef.current?.id !== exportedModel.id ||
         String(revisionRef.current) !== exportedModel.revision
@@ -1241,7 +1492,7 @@ export default function App() {
         .slice(
           0,
           60,
-        )}.${kind === 'parts' ? 'parts.zip' : kind === 'bambu' ? 'bambu-studio.zip' : kind === 'prusa' ? 'prusaslicer.zip' : kind}`;
+        )}.${kind === 'parts' ? 'parts.zip' : kind === 'bambu' ? 'bambu-studio.zip' : kind === 'prusa' ? 'prusaslicer.zip' : kind === 'qidi' ? 'qidi-studio.zip' : kind === 'orca' ? 'orca-slicer.zip' : kind === 'cura' ? 'cura.zip' : kind}`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       const label =
@@ -1249,13 +1500,20 @@ export default function App() {
           ? 'Bambu Studio handoff ZIP'
           : kind === 'prusa'
             ? 'PrusaSlicer handoff ZIP'
-            : kind.toUpperCase();
+            : kind === 'qidi'
+              ? 'QIDI Studio handoff ZIP'
+              : kind === 'orca'
+                ? 'OrcaSlicer handoff ZIP'
+                : kind === 'cura'
+                  ? 'UltiMaker Cura handoff ZIP'
+                  : kind.toUpperCase();
       setNotice(
         kind === 'pdf'
           ? 'PDF download started. Print it at 100 % (actual size) and check its two 100 mm rulers.'
           : `${label} download started. Exported geometry uses millimeters.`,
       );
     } catch (err) {
+      if (!exportsStillExist()) return;
       const message =
         err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')
           ? 'The download took too long. Your model is still here; try again.'
@@ -1263,12 +1521,13 @@ export default function App() {
       setExportError(message);
       setError(message, { kind: 'build', openExport: true });
     } finally {
-      setDownloading(null);
+      if (exportsStillExist()) setDownloading(null);
     }
   }
   async function launchSlicer(id: SlicerId): Promise<SlicerLaunch> {
     if (!model || !current || downloading)
       throw new Error('Update the model before opening it in your slicer.');
+    const exportsGeneration = temporaryExportGeneration();
     let response: Response;
     try {
       response = await fetch(`/api/models/${encodeURIComponent(model.id)}/slicer/${id}`, {
@@ -1288,6 +1547,10 @@ export default function App() {
       throw new Error('Could not reach the CAD service. Check the connection and try again.');
     }
     const result = await response.json().catch(() => ({}));
+    if (exportsGeneration !== temporaryExportGeneration())
+      throw new Error(
+        'Temporary exports were cleared. Update the model to create a fresh handoff.',
+      );
     if (!response.ok) {
       if (response.status === 404 || response.status === 410) {
         invalidate();
@@ -1311,6 +1574,9 @@ export default function App() {
     setError('');
     try {
       await api<{ deleted: number }>('/api/models', { method: 'DELETE' });
+      publishTemporaryExportsCleared();
+      setDownloading(null);
+      setExportError('');
       invalidate();
       modelRef.current = null;
       setModel(null);
@@ -1365,125 +1631,186 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#workbench" aria-label="Pictures to CAD workbench">
-          <Cube size={35} weight="light" />
-          <span>Pictures to CAD</span>
-        </a>
-        <div className="project-name">
-          <input
-            ref={nameInput}
-            aria-label="Project name"
-            value={name}
-            maxLength={100}
-            readOnly={!editingName}
-            disabled={!!busy}
-            onChange={(e) => {
-              setName(e.target.value);
-              invalidate();
-            }}
-            onBlur={() => {
-              setEditingName(false);
-              setName(projectName());
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+      <AppHeader
+        studio="workbench"
+        commands={[
+          {
+            id: 'load-photo',
+            label: 'Open a photo or project',
+            detail: 'Start from a picture or restore a saved project',
+            keywords: 'upload import image',
+            disabled: !!busy,
+            run: () => fileInput.current?.click(),
+          },
+          {
+            id: 'save-project',
+            label: 'Save project',
+            detail: 'Download your outline, measurements and settings',
+            disabled: !trace || !buildReady || !!busy,
+            run: saveProject,
+          },
+          {
+            id: 'project-library',
+            label: 'Open project library',
+            detail: 'Save and reopen snapshots, or record print attempts',
+            keywords: 'catalog collection print inventory history tags',
+            run: () => setModal('projects'),
+          },
+          {
+            id: 'update-preview',
+            label: 'Build or update preview',
+            detail: 'Apply the current dimensions and design to your solid',
+            disabled: !trace || !buildReady || !!busy,
+            run: () => void buildModel(false),
+          },
+          {
+            id: 'prepare-slicing',
+            label: 'Prepare for slicing',
+            detail: 'Review the print bed, process plan and slicer handoff',
+            run: () => setPrepareOpen(true),
+          },
+          {
+            id: 'edit-model',
+            label: 'Edit model',
+            detail: 'Return to size, proportions and edit history',
+            run: () => setPrepareOpen(false),
+          },
+          {
+            id: 'capture-guide',
+            label: 'Capture guide',
+            detail: 'Photograph a clear outline with a measured reference',
+            run: () => setModal('guide'),
+          },
+        ]}
+        projectName={
+          <>
+            <input
+              ref={nameInput}
+              aria-label="Project name"
+              value={name}
+              maxLength={100}
+              readOnly={!editingName}
+              disabled={!!busy}
+              onChange={(e) => {
+                setName(e.target.value);
+                invalidate();
+              }}
+              onBlur={() => {
                 setEditingName(false);
-                nameInput.current?.blur();
-              }
-            }}
-            style={{ width: `${Math.min(Math.max(name.length, 10), 22)}ch` }}
-          />
-          <button
-            className="icon-button"
-            aria-label="Rename project"
-            disabled={!!busy}
-            onClick={() => setEditingName(true)}
-          >
-            <PencilSimple size={21} />
-          </button>
-        </div>
-        <div className="header-actions">
-          <a
-            className="text-button guide-button"
-            href="/reference-library/index.html#cad"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="OpenSCAD workspace (opens in a new tab)"
-          >
-            <Cube size={25} />
-            <span>OpenSCAD</span>
-          </a>
-          <button
-            className="text-button guide-button"
-            aria-label="Capture guide"
-            onClick={() => setModal('guide')}
-          >
-            <Question size={25} />
-            <span>Capture guide</span>
-          </button>
-          <button
-            className="outlined-button save-button"
-            aria-label="Save project"
-            onClick={saveProject}
-            disabled={!trace || !buildReady || !!busy}
-          >
-            <FloppyDisk size={24} />
-            <span>Save project</span>
-          </button>
-        </div>
-      </header>
+                setName(projectName());
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setEditingName(false);
+                  nameInput.current?.blur();
+                }
+              }}
+              style={{ width: `${Math.min(Math.max(name.length, 10), 22)}ch` }}
+            />
+            <button
+              className="icon-button"
+              aria-label="Rename project"
+              disabled={!!busy}
+              onClick={() => setEditingName(true)}
+            >
+              <PencilSimple size={21} />
+            </button>
+          </>
+        }
+        actions={
+          <>
+            <button
+              className="text-button guide-button"
+              aria-label="Capture guide"
+              onClick={() => setModal('guide')}
+            >
+              <Question size={25} />
+              <span className="label-long">Capture guide</span>
+              <span className="label-short">Guide</span>
+            </button>
+            <button
+              className="outlined-button save-button"
+              aria-label="Save project"
+              onClick={saveProject}
+              disabled={!trace || !buildReady || !!busy}
+            >
+              <FloppyDisk size={24} />
+              <span className="label-long">Save project</span>
+              <span className="label-short">Save</span>
+            </button>
+          </>
+        }
+      />
 
       <main id="workbench">
-        <nav className="workflow" aria-label="Conversion workflow">
-          <button
-            className={`workflow-step ${activeStage === 'photo' ? 'active' : ''}`}
-            aria-current={activeStage === 'photo' ? 'step' : undefined}
-            onClick={() => setModal('photo')}
-            disabled={!!busy}
-          >
-            <span className="step-icon">
-              <Camera size={26} />
-            </span>
-            <span>Photo</span>
-          </button>
-          <span className="step-line" />
-          <button
-            className={`workflow-step ${activeStage === 'trace' ? 'active' : ''}`}
-            aria-current={activeStage === 'trace' ? 'step' : undefined}
-            onClick={openTrace}
-            disabled={!sourceFile || !!busy}
-          >
-            <span className="step-icon">
-              <PencilSimple size={26} />
-            </span>
-            <span>Trace</span>
-          </button>
-          <span className="step-line" />
-          <button
-            className={`workflow-step ${activeStage === 'scale' ? 'active' : ''}`}
-            aria-current={activeStage === 'scale' ? 'step' : undefined}
-            onClick={() => widthInput.current?.focus()}
-            disabled={!trace || !!busy}
-          >
-            <span className="step-icon">
-              <Ruler size={28} />
-            </span>
-            <span>Scale</span>
-          </button>
-          <span className="step-line" />
-          <button
-            className={`workflow-step ${activeStage === 'export' ? 'active' : ''}`}
-            aria-current={activeStage === 'export' ? 'step' : undefined}
-            onClick={handlePrimary}
-            disabled={!trace || !buildReady || !!busy}
-          >
-            <span className="step-icon">
-              <DownloadSimple size={27} />
-            </span>
-            <span>Export</span>
-          </button>
-        </nav>
+        <div className="workspace-heading">
+          <div>
+            <span className="workspace-eyebrow">01 / CREATE</span>
+            <h2>Flat part studio</h2>
+            <p>A clear outline. A measured solid.</p>
+            <div className="workbench-entry-links">
+              <a className="shape-entry-link" href="#designer">
+                Design with common shapes <Plus size={16} />
+              </a>
+              <button
+                type="button"
+                className="shape-entry-link project-library-link"
+                onClick={() => setModal('projects')}
+              >
+                <FolderOpen size={17} aria-hidden="true" /> Project library
+              </button>
+            </div>
+          </div>
+          <nav className="workflow" aria-label="Conversion workflow">
+            <button
+              className={`workflow-step ${activeStage === 'photo' ? 'active' : ''}`}
+              aria-current={activeStage === 'photo' ? 'step' : undefined}
+              onClick={() => setModal('photo')}
+              disabled={!!busy}
+            >
+              <span className="step-icon">
+                <Camera size={26} />
+              </span>
+              <span>Photo</span>
+            </button>
+            <span className="step-line" />
+            <button
+              className={`workflow-step ${activeStage === 'trace' ? 'active' : ''}`}
+              aria-current={activeStage === 'trace' ? 'step' : undefined}
+              onClick={openTrace}
+              disabled={!sourceFile || !!busy}
+            >
+              <span className="step-icon">
+                <PencilSimple size={26} />
+              </span>
+              <span>Trace</span>
+            </button>
+            <span className="step-line" />
+            <button
+              className={`workflow-step ${activeStage === 'scale' ? 'active' : ''}`}
+              aria-current={activeStage === 'scale' ? 'step' : undefined}
+              onClick={() => widthInput.current?.focus()}
+              disabled={!trace || !!busy}
+            >
+              <span className="step-icon">
+                <Ruler size={28} />
+              </span>
+              <span>Scale</span>
+            </button>
+            <span className="step-line" />
+            <button
+              className={`workflow-step ${activeStage === 'export' ? 'active' : ''}`}
+              aria-current={activeStage === 'export' ? 'step' : undefined}
+              onClick={handlePrimary}
+              disabled={!trace || !buildReady || !!busy}
+            >
+              <span className="step-icon">
+                <DownloadSimple size={27} />
+              </span>
+              <span>Export</span>
+            </button>
+          </nav>
+        </div>
 
         {error && (
           <div className="message error-message" role="alert">
@@ -1535,6 +1862,22 @@ export default function App() {
           </button>
         </section>
 
+        <div className="workbench-tools" role="group" aria-label="Workbench tools">
+          <button
+            className="outlined-button"
+            aria-pressed={!prepareOpen}
+            onClick={() => setPrepareOpen(false)}
+          >
+            Edit model
+          </button>
+          <button
+            className="outlined-button"
+            aria-pressed={prepareOpen}
+            onClick={() => setPrepareOpen(true)}
+          >
+            Prepare for slicing
+          </button>
+        </div>
         <section className="viewports" aria-label="Photo and CAD workbench">
           <section className="viewport-panel source-panel">
             <div className="panel-toolbar">
@@ -1570,11 +1913,18 @@ export default function App() {
                 e.preventDefault();
                 if (!busy) setDragging(true);
               }}
-              onDragLeave={() => setDragging(false)}
+              onDragLeave={leaveDrag}
               onDrop={drop}
             >
               {trace ? (
-                <SourceCanvas trace={trace} showOutline={outline} widthLabel={widthLabel} />
+                <SourceCanvas
+                  trace={trace}
+                  showOutline={outline}
+                  widthLabel={widthLabel}
+                  imageUrl={
+                    backgroundPreview?.trace === trace ? backgroundPreview?.dataUrl : undefined
+                  }
+                />
               ) : (
                 <div className="empty-state">
                   <Camera size={44} weight="light" />
@@ -1610,6 +1960,12 @@ export default function App() {
                 </div>
               )}
             </div>
+            <BackgroundRemoval
+              trace={trace}
+              name={name}
+              disabled={!!busy}
+              onPreviewChange={setBackgroundPreview}
+            />
           </section>
           <section className="viewport-panel model-panel" aria-label="CAD preview">
             <div className="panel-toolbar">
@@ -1632,6 +1988,7 @@ export default function App() {
                 parts={model?.parts}
                 resetKey={resetKey}
                 loading={!!busy}
+                emptyMessage={false}
                 color={design.color}
                 material={design.material}
               />
@@ -1662,6 +2019,32 @@ export default function App() {
           </section>
         </section>
 
+        {prepareOpen ? (
+          <PrintPreparation
+            design={design}
+            model={model}
+            current={current}
+            busy={!!busy}
+            canBuild={!!trace && buildReady}
+            onChange={changeDesign}
+            onBuild={() => void buildModel(false)}
+            onExport={handlePrimary}
+            onAdvanced={() => setDesignReview((value) => value + 1)}
+          />
+        ) : (
+          <QuickEdit
+            design={design}
+            onChange={changeDesign}
+            sourceSize={sourceSize}
+            disabled={!!busy}
+            canUndo={designHistory.past.length > 0}
+            canRedo={designHistory.future.length > 0}
+            onUndo={() => travelDesign('undo')}
+            onRedo={() => travelDesign('redo')}
+            onAdvanced={() => setDesignReview((value) => value + 1)}
+          />
+        )}
+
         <section className="controls-section" aria-label="Model dimensions">
           <div className="controls-grid">
             <div className="control-group">
@@ -1669,7 +2052,7 @@ export default function App() {
               <div className="field-stack">
                 <div className="label-row">
                   <label htmlFor="reference-width">Reference width</label>
-                  <div className="unit-toggle" aria-label="Measurement units">
+                  <div className="unit-toggle" role="group" aria-label="Measurement units">
                     <button
                       aria-pressed={unit === 'mm'}
                       disabled={!!busy}
@@ -1870,10 +2253,9 @@ export default function App() {
         </section>
         <PrintSettings
           design={design}
-          onChange={(next) => {
-            setDesign(next);
-            invalidate();
-            setError('');
+          onChange={changeDesign}
+          onEditEnd={() => {
+            historyEditKey.current = undefined;
           }}
           busy={!!busy}
           sourceSize={sourceSize}
@@ -1950,7 +2332,23 @@ export default function App() {
         onChange={onFile}
       />
 
-      {modal === 'photo' && (
+      {active && modal === 'projects' && (
+        <Modal title="Project library" onClose={() => setModal(null)} onFocusLost={rememberFocus}>
+          <ProjectLibrary
+            canSave={!!trace && buildReady && !busy}
+            canOpen={!busy}
+            getRecipe={() => {
+              const result = readProjectRecipe();
+              if ('issue' in result) throw new Error(result.issue);
+              return result.recipe;
+            }}
+            onOpen={(recipe) =>
+              void restoreProject(new File([studioJsonBlob(recipe)], 'library.cad-project.json'))
+            }
+          />
+        </Modal>
+      )}
+      {active && modal === 'photo' && (
         <Modal
           title="Start from a photo."
           eyebrow="PHOTO TO PROFILE"
@@ -1961,13 +2359,20 @@ export default function App() {
             One flat part, a contrasting background, and a straight-on view. We’ll trace the
             outline; you supply the real dimensions.
           </p>
+          {/* A refused file (wrong type, too large, unset custom sheet) keeps this dialog open,
+              and the page's own alert is hidden behind it. */}
+          {error && (
+            <p className="export-error" role="alert">
+              {error}
+            </p>
+          )}
           <div
             className={`upload-zone ${dragging ? 'dragging' : ''}`}
             onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
             }}
-            onDragLeave={() => setDragging(false)}
+            onDragLeave={leaveDrag}
             onDrop={drop}
           >
             <UploadSimple size={40} weight="light" />
@@ -2007,7 +2412,7 @@ export default function App() {
         </Modal>
       )}
 
-      {modal === 'trace' && (
+      {active && modal === 'trace' && (
         <Modal
           title="Make the outline match."
           eyebrow="REVIEW YOUR TRACE"
@@ -2122,7 +2527,7 @@ export default function App() {
         </Modal>
       )}
 
-      {modal === 'guide' && (
+      {active && modal === 'guide' && (
         <Modal
           title="A better photo. A better outline."
           eyebrow="CAPTURE GUIDE"
@@ -2190,7 +2595,7 @@ export default function App() {
             </button>
             <p>
               Deletes temporary model exports. Downloaded copies and retained slicer handoff copies
-              remain. The current model will need to be rebuilt.
+              remain. Models in both Flat part and Relief will need to be rebuilt.
             </p>
           </div>
           <div className="modal-footer">
@@ -2201,7 +2606,7 @@ export default function App() {
         </Modal>
       )}
 
-      {modal === 'export' && current && model && (
+      {active && modal === 'export' && current && model && (
         <Modal
           title="Your part, ready for the next tool."
           eyebrow="REVIEW & EXPORT"

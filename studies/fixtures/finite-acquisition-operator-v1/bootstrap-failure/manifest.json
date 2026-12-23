@@ -1,0 +1,82 @@
+{
+  "artifacts": [
+    {
+      "decoded_bytes": 490080,
+      "decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/report.json.gz",
+      "sha256": "424c8c8d56ce8530746a01b67ebace70975345082f9319290398d625c4c3567f"
+    },
+    {
+      "decoded_bytes": 78517,
+      "decoded_sha256": "2ba49c7a4de6be181658f2c5f87ba2d2ee60d2314378156e63bb729088f69fd8",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/preflight.json.gz",
+      "sha256": "9822a513cb9ebcc126a00abbcd65926705a32c80d13f13b4fc976b6e1268e034"
+    },
+    {
+      "decoded_bytes": 156512,
+      "decoded_sha256": "517f5c31649bbf1eadc4489ec4ab434f2bd0e68bba146e04d5f2e734f9dbf014",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/terminal.json.gz",
+      "sha256": "91b104c2cbec8892c25985ecd9572e7ad5e2a8b332bd58bbae497410a4dfc786"
+    },
+    {
+      "decoded_bytes": 1138,
+      "decoded_sha256": "7fdf749529fd51b4b2c8155deea075386700e088860ec6f2e621672c2d11d26a",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stdout.txt.gz",
+      "sha256": "0a889b855c87509747b0ab3edcdec6ed85b4e8b1175984f5dfd1e2e32e2ab96e"
+    },
+    {
+      "decoded_bytes": 0,
+      "decoded_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stderr.txt.gz",
+      "sha256": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64"
+    },
+    {
+      "decoded_bytes": 2220,
+      "decoded_sha256": "df337f3ee42f6977ca67a86240293b0c446fea0c4c7721728b4a1209d816cdb3",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/launcher.py.txt.gz",
+      "sha256": "f14ba7a1f84013484680e611c6350a86e89582d57c7fe268b61ca521a7e00bb2"
+    },
+    {
+      "decoded_bytes": 4821,
+      "decoded_sha256": "170a74e6181e39b0fcf2b7d3c5afc61f2fcadbb8b0a4f0ae89d133b02b7de862",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/routing-contracts-v1.py.txt.gz",
+      "sha256": "f13a3cd14b7707d23a43c37d54297a9c017e9ddee8dbab9e555981db9abfff83"
+    },
+    {
+      "decoded_bytes": 2685,
+      "decoded_sha256": "d559c38d01bd5ccf4fa8772e439d5a3041ee29c96e154cd584202a76090456df",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/routing-contracts-v1.json.gz",
+      "sha256": "d15746867c11dfd6fc47c19cdbb7f0681ca132cb99927651feaba2a1a09300d2"
+    },
+    {
+      "decoded_bytes": 5274,
+      "decoded_sha256": "3f4aa1f862b64aaa284ddeb210e4d484771e030f003f5a34ce86d6377d2f5e36",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/routing-contracts-v2.py.txt.gz",
+      "sha256": "4fc9be700a3561824a079668893c1bf65a93dda8709ef1c48d4204b173ada254"
+    },
+    {
+      "decoded_bytes": 3884,
+      "decoded_sha256": "5d6a0294bdc33b81b636fe45f7f1c594d8c7df6517510f345a6b8086a4b906ba",
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/routing-contracts-v2.json.gz",
+      "sha256": "10183f017e1a2177126d0ab73a5ea22665f30cbe2ec561d45eed49f21091cc71"
+    },
+    {
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stage-helper-original.py.txt",
+      "sha256": "21a2f8389094a76bbd14a3d7a43933fe56a32da8296092ebdcdac2980220e72a"
+    },
+    {
+      "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/bootstrap-only.patch",
+      "sha256": "53f06234cb8848f3e023cc5115d879aae8ad343ce73a676ef4d74410f5b42b87"
+    }
+  ],
+  "captures_attempted_before_source_admission_failure": 16,
+  "captures_generated": 0,
+  "completed_control_calls": 4,
+  "completed_control_queries": 24,
+  "first_exit": 1,
+  "format": "pictures-to-cad-acquisition-first-bootstrap-failure",
+  "report_decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
+  "retained_rows": 32,
+  "retained_unknown_adequacy_cells": 128,
+  "source_commit": "4e111997d0495f695f9d6adbcf2741dea73c44b9"
+}

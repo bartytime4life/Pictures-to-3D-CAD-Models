@@ -7,7 +7,7 @@
   "model_revision_sha256": "cd3f69adec0971e84da4f6e4de25079e6202e48b34012da8ce5cec696033c292",
   "cadkit_version": "1.0.0",
   "openscad_version": "2021.01",
-  "output_dir": "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/plate",
+  "output_dir": ".",
   "parameters": {
     "plate_length": {
       "parameter_id": "plate_length",
@@ -102,24 +102,24 @@
     "validation-results.csv": "6ceb57e13e262218df75d0cdde3646a75099905e784ca8b0a303b656ecbbf596"
   },
   "command": [
-    "/usr/bin/openscad",
+    "openscad",
     "-o",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-cmp055fn/result/.model-a2pdok1n.stl",
+    "model.stl",
     "--export-format",
     "binstl",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-cmp055fn/result/source.scad"
+    "source.scad"
   ],
   "preview_command": [
-    "/usr/bin/openscad",
+    "openscad",
     "-o",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-cmp055fn/result/preview.png",
+    "preview.png",
     "--render",
     "--autocenter",
     "--viewall",
     "--imgsize=1200,800",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-cmp055fn/result/source.scad"
+    "source.scad"
   ],
-  "command_path_note": "Commands record temporary build paths; files were moved together into output_dir after passing checks.",
+  "command_path_note": "Commands use standard tool names and paths relative to build.json. Temporary files are shown by their final names.",
   "warnings": [],
   "mesh": {
     "triangles": 220,

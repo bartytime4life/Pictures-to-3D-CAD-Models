@@ -632,6 +632,44 @@ def test_slot_end_caps_are_placed_with_their_radius_fixed():
     assert len(errors) >= 35 and errors.std() < 0.024 and abs(errors.mean()) < 0.01
 
 
+def test_a_slot_cap_takes_the_blur_carried_to_it():
+    """fitting.fit_fillets' `covariance_at`: on a tilted photo the photo's blur carried to
+    a slot (reference._carried_covariance) differs by direction as well as from the mean
+    over the part, and a cap's tip is drawn in by det(S) / (2r u' S u), u along the slot:
+    the blur across the slot's axis. With S = diag(14.7, 16.6) px^2 at a 21.5 px cap,
+    the cap placed with the covariance carried to it reads the slot's length within
+    0.001 px of the truth; with S's isotropic equivalent, det(S)^(1/4), 0.024 px short."""
+    r, half, step = 21.5, 64.0, 0.5
+    covariance = np.diag([14.7, 16.6])
+    sigma = float(np.linalg.det(covariance) ** 0.25)
+    pts = []
+    for x in np.arange(-half, half, step):
+        pts.append((x, -r))
+    for a in np.arange(-90, 90, step / r * 180 / math.pi):
+        u = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        shrink = np.linalg.det(covariance) / (2 * r * (u @ covariance @ u)) + 5 * sigma**4 / (24 * r**3)
+        pts.append(tuple(np.array([half, 0.0]) + (r - shrink) * u))
+    for x in np.arange(half, -half, -step):
+        pts.append((x, r))
+    for a in np.arange(90, 270, step / r * 180 / math.pi):
+        u = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+        shrink = np.linalg.det(covariance) / (2 * r * (u @ covariance @ u)) + 5 * sigma**4 / (24 * r**3)
+        pts.append(tuple(np.array([-half, 0.0]) + (r - shrink) * u))
+    points = np.array(pts) + np.array([400.3, 300.7])
+
+    def length(covariance_at):
+        prims = fitting.fit_ring(points, 0.3, 8.0)
+        fitting.snap_axes([prims])
+        fitting.refit_lines(points, prims, margin=3 * sigma)
+        fitting.fit_fillets(points, prims, 0.3, sigma, covariance_at=covariance_at)
+        caps = [p for p in prims if p.kind == "arc" and p.data.get("end_cap")]
+        assert len(caps) == 2
+        return abs(caps[0].data["c"][0] - caps[1].data["c"][0]) - 2 * half
+
+    assert abs(length(lambda centre: covariance)) < 1e-3
+    assert length(None) < -0.015
+
+
 def directionally_blurred_hole(radius, sigma_x, sigma_y, size=240, up=6):
     """A plate with one hole, blurred by a Gaussian of sigma_x, sigma_y px (on a grid
     `up` times finer, then averaged into pixels, which adds a pixel's box). Returns the
@@ -680,6 +718,45 @@ def test_a_directional_blur_shrinks_a_circle_by_its_geometric_mean_variance():
     straight = np.column_stack([np.full(60, 100.3), np.arange(60) * 2.0 + 20])
     across = np.tile([1.0, 0.0], (60, 1))
     assert edges.edge_covariance(image, straight, across, 2.0) is None
+
+
+def test_edge_widths_by_direction_reads_each_way_a_two_way_part_faces(monkeypatch):
+    """edges.edge_widths_by_direction, with the widths given directly: a rectangle's
+    edges face two ways, so edge_covariance cannot fit a covariance, but each way's
+    width is still measured. Its long edges read 1.9 px and its short ones 3.5 px; a
+    few corner profiles fall in other bins, which stay unmeasured, and a normal there
+    takes the nearest measured bin's width (_spread_by_direction). With one measured
+    direction there is nothing to compare, and None is returned. The second pass's
+    windows reach 5 times each bin's own width, at least 8 px."""
+    rng = np.random.default_rng(4)
+    # Edges turned 15 degrees, inside the bins of 0-30 and 90-120 degrees.
+    tilt = math.radians(15)
+    angles = np.concatenate([rng.normal(tilt, 0.01, 200), rng.normal(tilt + np.pi / 2, 0.01, 300), [0.95, 1.05, 2.6]])
+    normals = np.column_stack([np.cos(angles), np.sin(angles)])
+    truth = np.where(np.abs(np.cos(angles - tilt)) > 0.9, 3.5, 1.9) * (1 + rng.normal(0, 0.02, len(angles)))
+    windows = []
+
+    def widths(g, points, normals_, half, step, single_step=False, light=None, paper_side=None):
+        windows.append(np.broadcast_to(half, (len(points),)).copy())
+        return truth[: len(points)]
+
+    monkeypatch.setattr(edges, "_edge_widths", widths)
+    medians, counts, means = edges.edge_widths_by_direction(None, np.zeros((len(angles), 2)), normals, 2.0)
+    assert abs(medians[0] - 3.5) < 0.05 and abs(medians[3] - 1.9) < 0.05
+    assert np.isnan(medians[[1, 2, 4, 5]]).all()
+    assert np.allclose(windows[1][:200], 5 * medians[0]) and np.allclose(windows[1][200:500], 5 * medians[3])
+    corner = np.array([[math.cos(0.75), math.sin(0.75)], [math.cos(1.25), math.sin(1.25)]])
+    assert np.allclose(edges._spread_by_direction(corner, medians), [medians[0], medians[3]])
+    one_way = normals[:200]
+    assert edges.edge_widths_by_direction(None, np.zeros((200, 2)), one_way, 2.0) is None
+    # The shadow model's blur from the two measured ways: each one's spread is its width.
+    S = edges._covariance_from_directions(medians, counts, means)
+    centres = means[[0, 3]]
+    assert np.allclose(centres, [tilt, tilt + np.pi / 2], atol=0.003)
+    for centre, width in zip(centres, (medians[0], medians[3])):
+        n = np.array([math.cos(centre), math.sin(centre)])
+        assert abs(math.sqrt(n @ S @ n) - width) < 1e-9
+    assert np.linalg.eigvalsh(S).min() > 0
 
 
 def test_the_blur_covariance_needs_three_supported_directions_and_must_fit_each(monkeypatch):
@@ -976,6 +1053,66 @@ def test_two_step_wall_model_is_unbiased_with_a_known_wall_tone_and_degenerate_w
     assert np.abs(fixed[:, 0] - edge).max() < 0.02 * sigma
 
 
+def test_two_step_wall_model_takes_a_shadow_on_the_paper_out_with_its_light():
+    """A soft shadow on the paper beside a wall, darkest at the edge, as on a thick
+    part's hole floor, is not the flat sheet tone the two-step model fits: the fit read
+    its rise as wall and put the edge 0.35-0.40 sigma outward under a shadow taking 40 %
+    of the light at the edge and fading over 6 px. On a frontal photo that stretched
+    the holes, and the camera height found from their roundness (edges.roundness_focal)
+    read 3.3 % low. Given the fitted paper light (shadow.PaperLight.sharp), its variation
+    is taken out of each profile's paper side, as the blur's measurement does, and the
+    edge is placed within 0.02 sigma."""
+    from backend import shadow
+
+    sigma, edge, fine = 1.6, 100.3, 16
+
+    def paper(x):
+        return 236.0 * (1 - 0.4 * np.exp(-np.clip(x - edge, 0, None) / 6.0))
+
+    xs = (np.arange(200 * fine) + 0.5) / fine
+    light = shadow.PaperLight(np.tile(paper(np.arange(200) + 0.5), (20, 1)), None)
+    points = np.column_stack([np.full(4, edge - 0.2 * sigma), [5.0, 8.0, 11.0, 14.0]])
+    normals = np.tile([1.0, 0.0], (4, 1))
+    for width in (1.0, 1.6, 2.5, 3.0):
+        band = np.full(4, width * sigma)
+        sharp = np.where(xs < edge - band[0], 48.0, np.where(xs < edge, 78.0, paper(xs)))
+        blurred = cv2.GaussianBlur(sharp[None, :], (0, 0), sigma * fine)[0]
+        image = np.tile(np.interp(np.arange(200) + 0.5, xs, blurred), (20, 1))
+        flat, _ = edges.two_step_refine(image, points, normals, band, sigma, wall_tone=78.0)
+        lit, _ = edges.two_step_refine(image, points, normals, band, sigma, wall_tone=78.0, light=light)
+        assert flat[0, 0] - edge > 0.3 * sigma
+        assert abs(lit[0, 0] - edge) < 0.02 * sigma
+
+
+def test_an_edge_across_a_narrow_opening_is_placed_by_the_two_edge_model():
+    """Across a narrow opening the blurred profile is a bump, not a step. A single
+    crossing of a level read from the profile's ends was biased both ways: under about
+    3 sigma across the opening never reaches the paper, the level reads low and the
+    edge moved into the material (0.9 sigma at 1.5 sigma across); wider, the far step
+    reads as a darker paper and moved it into the opening (0.44 sigma at 4 sigma, as on
+    a thick part's hole, seen as the overlap of its bottom and enlarged top outlines).
+    Given the opening (`paper_extent`), the two-edge model (sheet._two_edge_offsets)
+    fits both edges and the three levels: within 0.03 sigma from 1.5 to 9 sigma across,
+    whether the far side is the material again or a wall of its own tone."""
+    sigma, edge, fine = 1.6, 60.3, 16
+    xs = (np.arange(200 * fine) + 0.5) / fine
+    points, normals, side = np.array([[edge - 0.5, 10.0]]), np.array([[1.0, 0.0]]), np.array([1])
+    args = {"half": max(4.0, 3.5 * sigma), "sigma": sigma, "paper_side": side}
+    found = {}
+    for far in (7.0, 30.0):
+        for widths in (1.5, 2.0, 3.0, 4.0, 6.0, 9.0):
+            width = widths * sigma
+            sharp = np.where(xs < edge, 7.0, np.where(xs < edge + width, 201.0, far))
+            blurred = cv2.GaussianBlur(sharp[None, :], (0, 0), sigma * fine)[0]
+            image = np.tile(np.interp(np.arange(200) + 0.5, xs, blurred), (20, 1))
+            plain, _ = sheet.half_level_search(image, points, normals, **args)
+            bounded, kept = sheet.half_level_search(image, points, normals, **args, paper_extent=np.array([width + 1.0]))
+            assert kept[0]
+            found[far, widths] = ((plain[0, 0] - edge) / sigma, (bounded[0, 0] - edge) / sigma)
+    assert all(abs(model) < 0.03 for _, model in found.values())
+    assert found[7.0, 1.5][0] < -0.3 and found[7.0, 4.0][0] > 0.3
+
+
 # ---------------------------------------------------------------------- properties
 
 
@@ -1010,6 +1147,266 @@ def test_dominant_axis_ignores_line_direction_and_quarter_turns():
             prims.append(fitting.Primitive("line", {"c": np.zeros(2), "d": np.array([math.cos(a), math.sin(a)])}, 0, 0))
         _, axis = fitting.snap_axes([prims])
         assert abs(axis - true_axis) < 1e-12
+
+
+def test_the_dominant_axis_is_the_direction_that_gathers_the_most_edge():
+    """The 4-theta mean of every line is undefined where their directions cancel in it.
+    An equilateral triangle's sides, 60 degrees apart, sum to nothing there: turning one
+    side 0.02 degrees moved that mean from -42.3 to -31.8 degrees, and with it the
+    drawing's rotation, and on a traced triangle it fell 0.47 degrees from one side,
+    which was then turned onto it. One long oblique edge beside a rectangle pulled the
+    mean 3.3 degrees off the rectangle, so none of its sides snapped. The axis is now the
+    direction, modulo a quarter turn, that gathers the most straight edge within the
+    snap tolerance, and a line is snapped only with another in its family."""
+
+    def lines(degrees, extents):
+        return [
+            fitting.Primitive("line", {"c": np.zeros(2), "d": np.array([math.cos(a), math.sin(a)]), "extent": e}, 0, 0)
+            for a, e in zip(np.radians(degrees), extents)
+        ]
+
+    rng = np.random.default_rng(3)
+    for _ in range(20):
+        noise = rng.normal(0, 0.05, 5)
+        triangle = lines(np.array([5.73, 125.73, 245.73]) + noise[:3], [380, 380, 380])
+        before = [p.data["d"].copy() for p in triangle]
+        notes, axis = fitting.snap_axes([triangle])
+        assert not notes and all(np.array_equal(p.data["d"], d) for p, d in zip(triangle, before))
+        assert abs(math.degrees(axis) - (5.73 + noise[0])) < 1e-9
+        mixed = lines(np.array([2.0, 92.0, 182.0, 272.0, 60.0]) + noise, [120, 70, 120, 70, 300])
+        notes, axis = fitting.snap_axes([mixed])
+        assert abs(math.degrees(axis) - 2.0) < 0.1
+        assert [bool(p.data.get("snapped")) for p in mixed] == [True, True, True, True, False]
+
+
+def test_the_steps_tail_is_measured_not_assumed_gaussian(monkeypatch):
+    """The second pass removes the blurred step's own tail before fitting each end's line
+    (sheet.half_level_search). Taken as the Gaussian's, it put the sides of an exactly
+    blurred plate out of the part under a blur that is not Gaussian: 0.015 px under a
+    4 px defocus disk. Measured on the material side of the edges (edges._edge_tail),
+    the disk's tail ends within its radius and the sides read within 0.003 px; a
+    Gaussian blur's measured tail is Q(z)."""
+    from shapely import affinity
+    from shapely.geometry import Point, box
+
+    size, c, half, radius = 420, np.array([210.3, 209.8]), 120.0, 30.0
+    plate = affinity.rotate(box(c[0] - half, c[1] - half, c[0] + half, c[1] + half), 7.0, origin=tuple(c))
+    cover = synthetic.coverage(plate.difference(Point(*c).buffer(radius, 4096)), 1.0, 0.0, 0.0, (size, size))
+    base = (210 - 184 * cover).astype(np.float32)
+    yy, xx = np.mgrid[-6:7, -6:7]
+    disk = sum((np.hypot(xx + dx, yy + dy) <= 4.0).astype(float) for dx in np.linspace(-0.4375, 0.4375, 8) for dy in np.linspace(-0.4375, 0.4375, 8))
+    disk = (disk / disk.sum()).astype(np.float32)
+    mid = float(synthetic.srgb_to_linear((synthetic.linear_to_srgb(np.array([26.0])) + synthetic.linear_to_srgb(np.array([210.0]))) / 2)[0])
+    a = np.radians(-7.0)
+    turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+
+    def sides(image, measure_tail=True):
+        rings, sigma, _ = edges.subpixel_rings((image < mid).astype(np.uint8), image, 5.6, measure_tail=measure_tail)
+        q = (next(r for r in rings if r["outer"])["points"] - 0.5 - c) @ turn.T
+        straight = np.abs(q).min(axis=1) < half - 8 * max(sigma, 2)
+        return float((np.abs(q).max(axis=1) - half)[straight].mean())
+
+    blurred = cv2.filter2D(base, -1, disk, borderType=cv2.BORDER_REPLICATE)
+    assert abs(sides(blurred)) < 0.003 and sides(blurred, measure_tail=False) > 0.01
+    gaussian = cv2.GaussianBlur(base, (0, 0), 2.4)
+    captured = []
+    original = edges._edge_tail
+
+    def capture(*args, **kwargs):
+        captured.append(original(*args, **kwargs))
+        return captured[-1]
+
+    monkeypatch.setattr(edges, "_edge_tail", capture)
+    assert abs(sides(gaussian)) < 0.004
+    z, measured = captured[-1].measured
+    near = (z >= 2.0) & (z <= 3.5)
+    assert np.max(np.abs(measured[near] - sheet._upper_tail(z[near]))) < 0.0005
+
+
+def test_the_sheet_jacobian_inverts_the_plane_to_photo_map():
+    """sheet.photo_to_plane_jacobian is the inverse of plane_to_photo's derivative, in the
+    measurement image's pixels: against the homography's analytic derivative without lens
+    distortion, and against a fine difference of the full map with it."""
+    h = np.array([[3.1, 0.4, 210.0], [-0.2, 2.6, 160.0], [0.0011, -0.0007, 1.0]])
+    size, ppm = (2400, 1800), 5.6
+    points = np.array([[80.0, 60.0], [700.0, 900.0], [1100.0, 300.0]])
+    j = sheet.photo_to_plane_jacobian(h, 0.0, size, ppm, points)
+    for p, ji in zip(points / ppm, j):
+        x = np.array([p[0], p[1], 1.0])
+        w = h[2] @ x
+        u, v = (h[0] @ x) / w, (h[1] @ x) / w
+        forward = np.array([[h[0, 0] - u * h[2, 0], h[0, 1] - u * h[2, 1]], [h[1, 0] - v * h[2, 0], h[1, 1] - v * h[2, 1]]]) / w / ppm
+        assert np.allclose(ji @ forward, np.eye(2), atol=1e-9)
+    j = sheet.photo_to_plane_jacobian(h, -0.035, size, ppm, points)
+    d = 1e-4
+    for p, ji in zip(points / ppm, j):
+        columns = [
+            (np.array(sheet.plane_to_photo(h, -0.035, size, p[0] + dx, p[1] + dy))
+             - np.array(sheet.plane_to_photo(h, -0.035, size, p[0] - dx, p[1] - dy))) / (2 * d * ppm)
+            for dx, dy in ((d, 0.0), (0.0, d))
+        ]
+        assert np.allclose(ji @ np.column_stack(columns), np.eye(2), atol=1e-6)
+
+
+def test_the_blend_is_solved_from_its_luma():
+    """chroma.blend_from_luma inverts a blend's luma: for two colours whose lumas differ,
+    the blend a of (1 - a) A + a B is recovered from its JFIF luma within 1e-7, inside
+    [0, 1] and a little beyond it, where noise puts a plateau's pixels."""
+    from backend import chroma
+
+    part = tone.linear_from_encoded(np.array([60.0, 150.0, 70.0]))
+    paper = tone.linear_from_encoded(np.array([200.0, 200.0, 200.0]))
+    blend = np.linspace(-0.3, 1.3, 41)
+    colours = (1 - blend)[:, None] * part + blend[:, None] * paper
+    luma = chroma.luma(tone.encoded_from_linear(colours))
+    found = chroma.blend_from_luma(luma, np.repeat(part[None], 41, axis=0), np.repeat(paper[None], 41, axis=0))
+    assert np.max(np.abs(found - blend)) < 1e-7
+
+
+def _coloured_plate(part, paper, sigma, seed):
+    """An exactly blurred plate (a square turned 7 degrees with a hole of radius 30 px) in
+    two saved sRGB colours, blurred in linear light, saved with noise of 2.5 levels and
+    dither, as 8-bit RGB."""
+    from shapely import affinity
+    from shapely.geometry import Point, box
+
+    c, half = np.array([210.3, 209.8]), 120.0
+    plate = affinity.rotate(box(c[0] - half, c[1] - half, c[0] + half, c[1] + half), 7.0, origin=tuple(c))
+    cover = synthetic.coverage(plate.difference(Point(*c).buffer(30.0, 4096)), 1.0, 0.0, 0.0, (420, 420))
+    rng = np.random.default_rng(seed)
+    planes = []
+    for pc, qc in zip(part, paper):
+        light = tone.linear_from_encoded(np.array([qc, pc], float))
+        blurred = cv2.GaussianBlur((light[0] + (light[1] - light[0]) * cover).astype(np.float32), (0, 0), sigma)
+        saved = tone.encoded_from_linear(blurred) + rng.normal(0, 2.5, blurred.shape) + rng.uniform(-0.5, 0.5, blurred.shape)
+        planes.append(np.clip(np.rint(saved), 0, 255))
+    return np.dstack(planes).astype(np.uint8), c, half
+
+
+def _plate_sides(measured, c, half, mask=None):
+    """The straight sides' mean offset (px, + out of the part), the rings and the first
+    ring's paper light, traced by edges.subpixel_rings on a linear-light image."""
+    if mask is None:
+        mask = (measured < (np.percentile(measured, 2) + np.percentile(measured, 98)) / 2).astype(np.uint8)
+    rings, sigma, _ = edges.subpixel_rings(mask, cv2.GaussianBlur(measured, (0, 0), 0.7), 5.6)
+    a = np.radians(-7.0)
+    q = (next(r for r in rings if r["outer"])["points"] - 0.5 - c) @ np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]).T
+    straight = np.abs(q).min(axis=1) < half - 8 * max(sigma, 2)
+    light = next((r["paper_model"] for r in rings if r.get("paper_model") is not None), None)
+    return float((np.abs(q).max(axis=1) - half)[straight].mean()), mask, sigma, light
+
+
+def test_a_coloured_parts_edges_are_rebuilt_from_the_full_resolution_luma():
+    """backend.chroma: a JPEG keeps its luma at full resolution and its colour at half
+    (4:2:0). Measured on the decoded linear light, a green part on a grey card under a
+    1.6 px blur read its sides over 0.03 px into the part, against the same photo saved
+    as PNG. Rebuilt within the band from the luma, as a blend of the part's colour and
+    the paper's (with the paper's light from the fitted shadow model), they read within
+    0.004 px of it; the same rebuild leaves the PNG within 0.002 px."""
+    import io
+
+    from PIL import Image
+
+    from backend import chroma
+
+    rgb, c, half = _coloured_plate((60, 150, 70), (200, 200, 200), 1.6, seed=1)
+
+    def saved(fmt, **options):
+        buffer = io.BytesIO()
+        Image.fromarray(rgb).save(buffer, fmt, **options)
+        return np.asarray(Image.open(io.BytesIO(buffer.getvalue())).convert("RGB"))
+
+    png, jpeg = saved("PNG"), saved("JPEG", quality=90, subsampling=2)
+    weights = tone.LUMINANCE
+
+    def rebuilt(photo):
+        measured = tone.linear_mix(photo, weights)
+        _, mask, sigma, light = _plate_sides(measured, c, half)
+        linear = tone.linear_from_encoded(photo)
+        inside = mask > 0
+        d_in = cv2.distanceTransform(inside.astype(np.uint8), cv2.DIST_L2, 5)
+        d_out = cv2.distanceTransform((~inside).astype(np.uint8), cv2.DIST_L2, 5)
+        band = chroma.BAND_SIGMAS * sigma + 2
+        part = chroma.chromaticity(np.median(linear[inside & (d_in > band)], axis=0), weights)
+        paper = chroma.chromaticity(np.median(linear[~inside & (d_out > band) & (d_out < band + 17)], axis=0), weights)
+        assert chroma.different_hues(part, paper) and light is not None
+        return chroma.rebuild(measured, chroma.luma(photo), mask, sigma, part, paper, weights, light.blurred)
+
+    truth = _plate_sides(tone.linear_mix(png, weights), c, half)[0]
+    assert _plate_sides(tone.linear_mix(jpeg, weights), c, half)[0] - truth < -0.03
+    assert abs(_plate_sides(rebuilt(jpeg), c, half)[0] - truth) < 0.004
+    assert abs(_plate_sides(rebuilt(png), c, half)[0] - truth) < 0.002
+
+
+def test_the_luma_follows_the_photos_colour_matrix():
+    """An HEIC's luma is set by its nclx matrix_coefficients (chroma.luma_weights). On the
+    exact green plate, through a BT.709 encoder that keeps the luma and averages the colour
+    over 2 x 2 pixels, the edges rebuilt with BT.709's luma read within 0.004 px of the
+    plate before encoding, and with JPEG's BT.601 luma over 0.01 px off."""
+    from backend import chroma
+
+    assert chroma.luma_weights(1) == pytest.approx((0.2126, 0.7152, 0.0722))
+    assert chroma.luma_weights(6) == chroma.luma_weights(2) == pytest.approx((0.299, 0.587, 0.114))
+    assert chroma.luma_weights(0) is None and chroma.luma_weights(8) is None
+
+    rgb, c, half = _coloured_plate((60, 150, 70), (200, 200, 200), 1.6, seed=2)
+    kr, kg, kb = chroma.luma_weights(1)
+    r, g, b = (rgb[..., i].astype(np.float64) for i in range(3))
+    y = kr * r + kg * g + kb * b
+    cb, cr = (b - y) / (2 * (1 - kb)), (r - y) / (2 * (1 - kr))
+    h, w = y.shape
+
+    def halved(plane):
+        return cv2.resize(cv2.resize(plane, (w // 2, h // 2), interpolation=cv2.INTER_AREA), (w, h), interpolation=cv2.INTER_LINEAR)
+
+    cb, cr = halved(cb), halved(cr)
+    r2, b2 = y + 2 * (1 - kr) * cr, y + 2 * (1 - kb) * cb
+    decoded = np.clip(np.rint(np.dstack([r2, (y - kr * r2 - kb * b2) / kg, b2])), 0, 255).astype(np.uint8)
+    weights = tone.LUMINANCE
+    truth = _plate_sides(tone.linear_mix(rgb, weights), c, half)[0]
+
+    def rebuilt_sides(luma_weights):
+        measured = tone.linear_mix(decoded, weights)
+        _, mask, sigma, light = _plate_sides(measured, c, half)
+        linear = tone.linear_from_encoded(decoded)
+        inside = mask > 0
+        d_in = cv2.distanceTransform(inside.astype(np.uint8), cv2.DIST_L2, 5)
+        d_out = cv2.distanceTransform((~inside).astype(np.uint8), cv2.DIST_L2, 5)
+        band = chroma.BAND_SIGMAS * sigma + 2
+        part = chroma.chromaticity(np.median(linear[inside & (d_in > band)], axis=0), weights)
+        paper = chroma.chromaticity(np.median(linear[~inside & (d_out > band) & (d_out < band + 17)], axis=0), weights)
+        out = chroma.rebuild(measured, chroma.luma(decoded, luma_weights), mask, sigma, part, paper, weights, light.blurred, luma_weights)
+        return _plate_sides(out, c, half)[0]
+
+    assert abs(rebuilt_sides(chroma.luma_weights(1)) - truth) < 0.004
+    assert abs(rebuilt_sides(chroma.LUMA_601) - truth) > 0.01
+
+
+def test_a_constant_sheet_jacobian_leaves_the_edges_where_they_were():
+    """The photo's blur carried to each point by the sheet's Jacobian (edges._camera_blur)
+    is the measured blur wherever that Jacobian is the same, as it is for a photo taken
+    square on without lens distortion: the rings are unchanged to rounding, whatever its
+    scale and turn."""
+    size, c, half = 300, np.array([150.3, 149.8]), 80.0
+    from shapely import affinity
+    from shapely.geometry import Point, box
+
+    plate = affinity.rotate(box(c[0] - half, c[1] - half, c[0] + half, c[1] + half), 7.0, origin=tuple(c))
+    cover = synthetic.coverage(plate.difference(Point(*c).buffer(25.0, 2048)), 1.0, 0.0, 0.0, (size, size))
+    image = cv2.GaussianBlur((210 - 184 * cover).astype(np.float32), (0, 0), 2.0)
+    mask = (image < 80).astype(np.uint8)
+    a = np.radians(31.0)
+    turn = 0.83 * np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+
+    def constant(points):
+        return np.repeat(turn[None], len(points), axis=0)
+
+    plain, sigma, _ = edges.subpixel_rings(mask, image, 5.6)
+    carried, carried_sigma, _ = edges.subpixel_rings(mask, image, 5.6, jacobian=constant)
+    assert carried_sigma == sigma
+    for one, other in zip(plain, carried):
+        assert np.allclose(one["points"], other["points"], atol=1e-9)
+        assert np.allclose(one["sigma_n"], other["sigma_n"], rtol=1e-9)
 
 
 def outline_points(shape, turn_deg=0.0, step=0.2):
@@ -1720,3 +2117,120 @@ def test_rendered_coverage_is_exact_and_edges_keep_their_place_at_any_phase():
                     along, dist = points @ np.array([-n[1], n[0]]), points @ n - 40.0
                     offsets.append(dist[(np.abs(along) < 30) & (np.abs(dist) < 1.5)].mean() * ppm)
                 assert abs(sum(offsets) / 2) < 0.006
+
+
+def _shadowed_scene(shift_mm, shadow_blur_mm, depth=0.3, ppm=5.4, sigma=4.0):
+    """A rectangle with a round hole on paper (plane mm, pixel i centred on i / ppm),
+    shaded by its footprint moved `shift_mm` and blurred `shadow_blur_mm`, taking
+    `depth` of the light at most, under uneven light, then blurred `sigma` px:
+    (image, mask, ppm, sigma)."""
+    from shapely.geometry import Point, box
+
+    part = box(30, 30, 100, 100).difference(Point(65, 65).buffer(9, 256))
+    shape = (int(130 * ppm), int(130 * ppm))
+    cover = synthetic.coverage(part, ppm, 0.0, 0.0, shape).astype(np.float32)
+    moved = cv2.warpAffine(cover, np.float32([[1, 0, shift_mm[0] * ppm], [0, 1, shift_mm[1] * ppm]]), shape[::-1])
+    cast = cv2.GaussianBlur(moved, (0, 0), shadow_blur_mm * ppm)
+    yy, xx = np.mgrid[0 : shape[0], 0 : shape[1]] / shape[0]
+    paper = 200 + 12 * xx - 8 * yy + 6 * (xx - 0.5) ** 2
+    scene = 10 * cover + paper * (1 - depth * cast) * (1 - cover)
+    image = cv2.GaussianBlur(scene.astype(np.float32), (0, 0), sigma)
+    return image, (cover > 0.5).astype(np.uint8), ppm, sigma
+
+
+def _side_errors(image, ppm, sigma, light):
+    """Mean outward error (px) of the outline's right (x = 100 mm, the side the shadow
+    falls on) and left sides, by the line level and by the fitted shadow's."""
+    out = []
+    for x_mm, side in ((100.0, 1), (30.0, -1)):
+        ys = np.linspace(45, 85, 60) * ppm + 0.5
+        points = np.column_stack([np.full(len(ys), x_mm * ppm + 0.8), ys])
+        normals = np.tile([1.0, 0.0], (len(ys), 1))
+        kwargs = {"half": 3.5 * sigma, "sigma": sigma, "paper_side": np.full(len(ys), side)}
+        line, keep = sheet.half_level_search(image, points, normals, **kwargs)
+        model, keep_model = sheet.half_level_search(image, points, normals, paper_light=light, **kwargs)
+        assert keep.all() and keep_model.all()
+        edge = x_mm * ppm + 0.5
+        out.append((float(((line[:, 0] - edge) * side).mean()), float(((model[:, 0] - edge) * side).mean())))
+    return out
+
+
+def test_a_fitted_shadow_puts_edges_back_where_a_line_cannot():
+    """shadow.fit_paper_light and the modelled level on exactly rendered scenes under a
+    4 px blur. Beyond 2.5 sigma, where each profile's line is fitted, a soft shadow is
+    curved, and the line's level puts the edge outward.
+
+    - A shadow like the test renderer's (the footprint moved (1.6, 1.9) mm, blurred
+      2.2 mm, taking 30 % of the light): the line put both sides 0.09-0.10 px outward.
+      The fitted shadow, which has no shape of its own, puts the side facing away from
+      the light within 0.003 px and halves the error on the side it falls on (0.049
+      px), where its light curves most within the blur.
+    - A contact shadow (not moved, blurred 1.5 mm): 0.22-0.25 px became 0.15-0.17 px. Most of it
+      lies within the blur, where the profile cannot tell it from a moved edge.
+    - Without a shadow the model worsens absolute edge error by under 0.002 px, and a shadow too
+      sharp for its node grid (blurred 0.1 mm) is not used."""
+    from backend import shadow
+
+    image, mask, ppm, sigma = _shadowed_scene((1.6, 1.9), 2.2)
+    light = shadow.fit_paper_light(image, mask, ppm, sigma)
+    assert light.info["used"] and 0.22 < light.info["depth"] < 0.3
+    (right_line, right_model), (left_line, left_model) = _side_errors(image, ppm, sigma, light)
+    assert right_line > 0.08 and left_line > 0.08
+    assert abs(left_model) < 0.01 and 0 < right_model < 0.6 * right_line
+
+    image, mask, ppm, sigma = _shadowed_scene((0.0, 0.0), 1.5, depth=0.25)
+    light = shadow.fit_paper_light(image, mask, ppm, sigma)
+    for line, model in _side_errors(image, ppm, sigma, light):
+        assert line > 0.2 and model < 0.75 * line
+
+    image, mask, ppm, sigma = _shadowed_scene((1.6, 1.9), 2.2, depth=0.0)
+    light = shadow.fit_paper_light(image, mask, ppm, sigma)
+    assert light.info["used"] and light.info["depth"] < 0.01
+    for line, model in _side_errors(image, ppm, sigma, light):
+        # Compare with the known geometric edge, not just the previous estimate:
+        # a larger correction toward that edge is a valid improvement.
+        assert abs(model) < abs(line) + 0.002
+
+    image, mask, ppm, sigma = _shadowed_scene((1.6, 1.9), 0.1)
+    sharp = shadow.fit_paper_light(image, mask, ppm, sigma)
+    assert not sharp.info["used"] and sharp.info["excess"] > shadow.ADEQUATE_FRACTION
+
+
+def test_a_soft_shadow_is_not_read_as_edge_blur():
+    """edges._edge_widths with the fitted shadow's light removed, on exactly rendered
+    scenes under a 4 px blur. The 25-75 % rise of a profile is read between its window's
+    end levels; beside a soft shadow the paper's light still rises there, and the rise
+    read as blur.
+
+    - The renderer-like shadow (30 %): the side it falls on read 18.7 % wide and the
+      other 4.3 %; with the model's light removed (_paper_light_variation), 1.6 % and
+      0.1 %. The blur sets the second pass's windows and every curvature correction.
+    - A contact shadow (25 %): 8.2-8.4 % became 2.8-3.1 %. Most of it lies within the
+      blur, as it does for the edge itself.
+    - Without a shadow the width moves by under 0.5 %."""
+    from backend import shadow
+
+    def errors(shift, blur, depth):
+        image, mask, ppm, sigma = _shadowed_scene(shift, blur, depth=depth)
+        light = shadow.fit_paper_light(image, mask, ppm, sigma)
+        assert light.info["used"]
+        exact = math.sqrt(sigma**2 + 1 / 12)  # the coverage's pixel box and the blur
+        out = []
+        for x_mm, side in ((100.0, 1), (30.0, -1)):
+            ys = np.linspace(45, 85, 80) * ppm + 0.5
+            points = np.column_stack([np.full(len(ys), x_mm * ppm + 0.5), ys])
+            normals = np.tile([1.0, 0.0], (len(ys), 1))
+            plain = np.median(edges._edge_widths(image, points, normals, 5 * sigma))
+            removed = np.median(
+                edges._edge_widths(image, points, normals, 5 * sigma, light=light, paper_side=np.full(len(ys), side))
+            )
+            out.append((plain / exact - 1, removed / exact - 1))
+        return out
+
+    (right_plain, right), (left_plain, left) = errors((1.6, 1.9), 2.2, 0.3)
+    assert right_plain > 0.15 and left_plain > 0.035
+    assert abs(right) < 0.025 and abs(left) < 0.006
+    for plain, removed in errors((0.0, 0.0), 1.5, 0.25):
+        assert plain > 0.07 and abs(removed) < 0.4 * plain
+    for plain, removed in errors((1.6, 1.9), 2.2, 0.0):
+        assert abs(plain) < 0.006 and abs(removed - plain) < 0.005

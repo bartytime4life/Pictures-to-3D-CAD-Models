@@ -23,6 +23,13 @@ The bundled sample uses ordinary tracing with demonstration measurements. Choosi
 
 Upload a still PNG, JPEG, WebP, HEIC, or AVIF of at most **32 MiB** and **70 million decoded pixels**, with both dimensions at least 16 pixels. That covers phone cameras' 12 to 64 megapixel modes, so a photo can be used as the camera saved it. Animated images are rejected. A HEIC's stored rotation is applied, and a HEIC burst uses its primary image. A camera JPEG that embeds a preview or second view (MPO) is accepted, and only its primary image is traced. A 16-bit grayscale PNG is reduced to 8 bits before tracing. For ordinary tracing, the backend applies image orientation and downsizes the longest side to at most **1400 pixels**. A reference-sheet photo is traced at full resolution up to 16 megapixels; a larger one is first reduced to 16 megapixels by averaging linear light, which keeps edges in place, and a notice says so. If the orientation metadata is damaged, the image is traced as stored and a warning says so; check that the outline is oriented like the part before measuring. Inspect the resulting outline rather than assuming that every original pixel became a geometric feature.
 
+A fitted soft-shadow correction does not replace diffuse lighting or independent
+measurements. Its blur remeasurement currently applies only to traces with zero
+entered thickness and an accepted model taking at least 3 % of the light.
+Positive-thickness traces retain the preceding width path because the changed
+width exposes wall/support failures. Enter the part's real thickness; see
+[the method and limits](reference-sheet.md#3-segmentation-and-sub-pixel-edges).
+
 ## Review the outline before measuring
 
 Look at both the outer boundary and each interior boundary. A dark marking can be mistaken for a hole, and a true hole can disappear if its background is too dark. The model will extrude the selected profile, so an incorrect trace remains incorrect after scaling.
@@ -44,18 +51,25 @@ This is the recommended capture. Lay the part flat on a sheet of known size, wit
 - **Read the wall-correction notes.** A modest tilt exposes wider walls. Narrow walls can share a tone estimate when sufficient bands and an accepted minimum support it; the trace reports the result or its fallback. The stated 0.2 × blur inward-bias bound assumes the wall step is at most 16 % of the sheet-to-top contrast in linear light. Brighter walls can exceed it; see [the wall model and limits](reference-sheet.md#5-camera-pose-and-thickness-parallax).
 - **Review the camera-height source.** A straight-down sheet does not determine height. Without suitable EXIF, qualifying off-center holes assumed round can supply it if the search accepts an identifiable minimum. Otherwise a typical phone lens is assumed. One earlier rendered example was about 0.1 mm off under that assumption; this is not an error bound for your capture. Reserve physical dimensions to check either result.
 - **Contrast.** A dark part on white paper is typical. For a light part, use a dark sheet on a lighter surface and tick **Light part on a dark background**.
-- **Soften the light.** Use diffuse light from above. The tracer compensates a locally linear paper-side shadow slope, but a hard or curved shadow inside the sampled edge band is corrected only in part. The [method and rendered results](reference-sheet.md#3-segmentation-and-sub-pixel-edges) describe the tested cases; they do not bound every shadow or camera's sharpening.
+- **Soften the light.** Use diffuse light from above. The tracer can fit the paper's light around the part and use it in each edge's level calculation. A model that fails its residual check leaves the local straight-line paper level. Sharp shadow edges and shadows darkest at the part's edge can remain biased; accepting the model does not bound each edge's error. A shadow that starts right at the part's edge cannot be told from the edge within about two blur widths of it. On exactly rendered scenes it moved edges 0.09–0.22 px outward under a 4 px blur and 0.01–0.09 px under 2 px. Light arriving low from all round, or blocked by a thick part's walls, casts such a shadow. Focus sharply, since that zone grows with the blur. A shadow reaches from the edge about the part's thickness times the cotangent of the light's elevation, so light from well above shortens it. Read any shadow or fallback notes. The [method and rendered results](reference-sheet.md#3-segmentation-and-sub-pixel-edges) describe the tested cases and the residual check; they do not qualify every shadow or camera's sharpening.
 - **Use the photo as the camera saved it.** Edges are measured after undoing the standard sRGB tone curve. Filters and edited brightness or contrast change that curve and move the edges.
+- **For a coloured part, light it evenly or keep the colour at full resolution.** JPEG and HEIC photos usually store colour at half the resolution of brightness, which moves a strongly coloured part's edges into it, by up to about 0.07 px; a grey or black part is barely affected. In a JPEG, HEIC or lossy WebP the tracer measures such a part from the photo's full-resolution brightness instead, and says so, unless a shadow lies beside the part under a wide blur. AVIF photos are not corrected. Even light from above and sharp focus let the correction work. A RAW exported as PNG or TIFF, or a JPEG saved with 4:4:4 colour, avoids the effect.
+- **Turn off sharpening where you can.** Phones sharpen the photos they save, and sharpening those saved values moves every edge towards the darker side: on rendered photos a mild sharpening read the outline 0.026–0.045 mm small and the holes 0.017–0.027 mm large. Use a RAW or natural mode, or a sharpening setting of zero, where the camera offers one. The trace cannot detect sharpening in one photo.
+- **Keep the lens clean and bright light out of the frame.** A lens scatters some of the light it gathers (veiling glare), and smudges scatter more. It brightens the part beside the bright paper and moves its edges into the part: with 10 % of the light scattered, up to 0.023 mm on a rendered outline. Wipe the lens, shade it, and keep windows and lamps out of the frame and just outside it. The trace fits glare from the part's own light and takes it out, which adds noise; a clean lens is better.
 
 With a sheet the width field is filled from the sheet. Measure the part's real width anyway, and compare: it is now an independent check, not the scale. A successful sheet trace reports the fitted geometry (circles, arcs, lines), design-intent snaps, measured edge blur, lens correction and proportions check. These are model evidence, not a real-photo accuracy guarantee. See [reference-sheet tracing](reference-sheet.md) for the method and its evidence.
 
 Compare every fitted boundary with the photograph. An [initial-fit support
 check](validation/fit-support.md) now prevents the reproduced thin-segment
 extrapolation and retains an outline when the analytic fit lacks support.
-A blur that differs by direction, from a shaken camera, is measured and traced by
-direction when the part's edges face at least three ways (holes help), and the
-trace says so; a steadier photo is still sharper, and under a soft shadow such a
-blur is corrected only in part. Other [camera-model limits](validation/scientific-model-review.md) remain.
+A blur that differs by direction, from a shaken camera, can be measured and
+used separately across supported edges. Estimating a full covariance needs at
+least three independent directions (holes help). A part with only two supported
+directions can still use their measured widths for edge searches and the
+shadow-light model; its corners and curves keep one width. See the
+[method and limits](reference-sheet.md#3-segmentation-and-sub-pixel-edges).
+A steadier photo is still sharper, and under a soft shadow correction can
+remain partial. Other [camera-model limits](validation/scientific-model-review.md) remain.
 For an incorrect fit, use ordinary silhouette tracing with a measured scale or
 reconstruct the critical features in CAD, then check dimensions independently.
 

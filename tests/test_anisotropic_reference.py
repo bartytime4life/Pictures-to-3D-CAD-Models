@@ -12,7 +12,7 @@ from shapely.geometry import LineString, Polygon
 
 from backend import edges, fitting, reference, tone
 from backend.models import Profile
-from backend.tracing import TraceError, trace_image
+from backend.tracing import trace_image
 from tests import synthetic as S
 
 
@@ -122,7 +122,7 @@ def _controlled_trace(
     camera = {"height_mm": 100.0, "nadir_mm": np.asarray(nadir) / ppm, "focal_source": "exif"}
     monkeypatch.setattr(reference.sheet, "find_sheet", lambda *_: object())
     monkeypatch.setattr(reference.sheet, "estimate_k1", lambda *_: (0.0, 0.0, 0.0))
-    monkeypatch.setattr(reference.sheet, "homography", lambda *_: (np.eye(3), (210.0, 297.0), None))
+    monkeypatch.setattr(reference.sheet, "homography", lambda *_, **kw: (np.eye(3), (210.0, 297.0), None))
     monkeypatch.setattr(reference.sheet, "orthogonal_focal", lambda *_: 100.0)
     monkeypatch.setattr(reference.sheet, "camera_pose", lambda *_, **__: camera)
     monkeypatch.setattr(reference.sheet, "aspect_ratio_check", lambda *_: 1.0)
@@ -201,6 +201,16 @@ def test_reference_keeps_the_actual_piecewise_thickness_frame_on_covariance_supp
     top = np.sum(normals * (original - nadir), axis=1) > 0
     expected = original.copy()
     expected[top] = np.asarray(nadir) + 0.8 * (original[top] - nadir)
+    # Points on no corrected outline are dropped (edges.correct_silhouette). This
+    # prescribed silhouette jumps from the top edge to the bottom edge between two
+    # samples, without the wall's edge between them, so the bottom sample beside each
+    # switch lies just off it.
+    *_, keep = reference.edges.correct_silhouette(original, normals, np.asarray(nadir), 100.0, 20.0, True)
+    switches = np.flatnonzero(top != np.roll(top, 1))
+    dropped = np.flatnonzero(~keep)
+    assert len(dropped) <= len(switches)
+    assert all(np.min(np.abs(d - switches)) <= 1 for d in dropped)
+    expected, top = expected[keep], top[keep]
     roundoff = 16 * np.finfo(float).eps * max(np.abs(original).max(), max(map(abs, nadir)))
     np.testing.assert_allclose(captured["points"], expected, rtol=0, atol=roundoff)
     np.testing.assert_array_equal(captured["scales"], np.where(top, 0.8, 1.0))
@@ -276,8 +286,14 @@ def test_unresolved_corner_recovers_its_ring_from_source_and_keeps_other_analyti
         unresolved=True,
         hole=True,
     )
-    assert len(corrected) == len(equalised) == 1
-    assert [p.kind for p in corrected[0]] == ["circle"]
+    # The outer ring's unresolved corners are kept as traced points between its fitted
+    # edges (reference._trace_unresolved_corners): they reach the blur correction and
+    # equalising with their radius withheld and their unresolved flag cleared, and
+    # leave no arc in the outline.
+    assert len(corrected) == len(equalised) == 2
+    assert [p.kind for p in corrected[1]] == ["circle"]
+    corners = [p for p in corrected[0] if p.kind == "arc"]
+    assert corners and all(p.data["traced_corner"] and p.data["blur_correction_withheld"] for p in corners)
     primitives = result["profile"]["primitives"]
     assert {piece["kind"] for piece in primitives["outer"]} == {"line"}
     assert primitives["holes"][0][0]["kind"] == "circle"
@@ -287,7 +303,7 @@ def test_unresolved_corner_recovers_its_ring_from_source_and_keeps_other_analyti
     assert result["bounds"]["height"] == pytest.approx(float(np.ptp(original[:, 1])), abs=0.1)
     assert any("corner radius could not be determined" in note for note in result["warnings"])
     assert any(
-        "One boundary was kept as a traced outline" in note
+        f"{len(corners)} corners were kept as traced, between fitted edges" in note
         for note in result["profile"]["reference"]["notes"]
     )
 
@@ -306,10 +322,13 @@ def test_actual_mixed_thickness_corner_is_withheld_before_scalar_radius_inferenc
         actual_fillets=True,
     )
     assert set(captured["scales"]) == {0.8, 1.0}
-    unsupported = [p for p in captured["prims"] if p.data.get("blur_unresolved")]
+    # The withheld corners are kept as traced (reference._trace_unresolved_corners):
+    # their radius stays undetermined and no arc is emitted for them.
+    unsupported = [p for p in captured["prims"] if p.data.get("traced_corner")]
     assert unsupported
     assert all(math.isinf(p.data["r_sd"]) and not p.data.get("sharp") for p in unsupported)
-    assert {p["kind"] for p in result["profile"]["primitives"]["outer"]} == {"line"}
+    resolved = [p for p in captured["prims"] if p.kind == "arc" and not p.data.get("traced_corner")]
+    assert [p["kind"] for p in result["profile"]["primitives"]["outer"]].count("arc") == len(resolved)
     assert result["bounds"]["width"] == pytest.approx(100.0, abs=0.1)
     assert result["bounds"]["height"] == pytest.approx(70.0, abs=0.1)
     assert any("corner radius could not be determined" in note for note in result["warnings"])
@@ -508,15 +527,22 @@ def test_geometric_recovery_sampling_does_not_silently_cap_a_large_circle():
     assert sagitta <= 0.03 / 16 + 2e-12
 
 
-def test_actual_thick_directional_trace_uses_bounded_geometric_recovery_and_keeps_strict_validation(
+def test_actual_thick_directional_trace_no_longer_crosses_itself_and_keeps_strict_validation(
     monkeypatch,
 ):
     """The original regression photo; an unresolved radius is never emitted as an arc.
 
-    Its valid pre-thickness source crosses after the piecewise map. A frozen geometric
-    fit, distinct from a deblurred radius estimate, stays within the existing fit tube.
-    The synthetic feature scorer expects analytic outer arcs and cannot score this
-    representation; this regression checks the complete validated outline instead.
+    Its thickness-corrected outline crossed itself where support switches between the
+    top and bottom edges, along the wall's vertical edges, and was kept only as a
+    bounded geometric fit (_geometric_source_polyline). Those edges are now dropped
+    (edges.correct_silhouette): the corrected source is valid, and the photo traces
+    with that recovery withheld.
+
+    Two of its corners mix top and bottom support under the directional blur, so their
+    radius is withheld. The whole outline was kept as a traced outline; now only those
+    corners are, as their traced points between the fitted edges
+    (reference._trace_unresolved_corners): the outer boundary has its four fitted lines
+    and only the two resolved corners as arcs, and its corners note says so.
     """
     captures = []
     original = reference._geometric_source_polyline
@@ -529,26 +555,16 @@ def test_actual_thick_directional_trace_uses_bounded_geometric_recovery_and_keep
     monkeypatch.setattr(reference, "_geometric_source_polyline", capture)
     data, _ = S.render(blur=(1.0, 3.0), thickness=4.0)
     result = trace_image(data, reference="a4", thickness_mm=4.0)
-    assert captures
-    recovered = [
-        (source, candidate, tolerance)
-        for source, candidate, tolerance in captures
-        if candidate is not None
-    ]
-    assert recovered
-    for source, candidate, tolerance in recovered:
-        assert not Polygon(source).is_valid
-        assert Polygon(candidate).is_valid
-        source_curve = LineString(np.vstack([source, source[:1]]))
-        assert source_curve.buffer(tolerance).covers(Polygon(candidate).boundary)
-        assert Polygon(candidate).boundary.buffer(tolerance).covers(source_curve)
+    assert not captures
     profile = Profile.model_validate(result["profile"])
-    assert {p.kind for p in profile.primitives.outer} == {"line"}
+    kinds = [p.kind for p in profile.primitives.outer]
+    assert kinds.count("arc") == 2 and set(kinds) == {"line", "arc"}
     assert any(p.kind == "circle" for ring in profile.primitives.holes for p in ring)
     assert any("corner radius could not be determined" in note for note in result["warnings"])
-    assert any("corrected trace crossed itself" in note for note in result["warnings"])
-    # Without a qualifying bounded geometric candidate, the original strict Profile
-    # rejection remains in force. No buffer(0), component deletion or relaxed rule.
+    assert any("2 corners were kept as traced, between fitted edges" in note for note in result["warnings"])
+    assert not result["profile"]["reference"]["notes"][0].endswith("kept as traced outlines.")
+    assert not any("corrected trace crossed itself" in note for note in result["warnings"])
+    # Without a bounded geometric candidate the strict Profile validation still holds,
+    # and the photo traces: no buffer(0), component deletion or relaxed rule.
     monkeypatch.setattr(reference, "_geometric_source_polyline", lambda *_: None)
-    with pytest.raises(TraceError, match="could not form a valid profile"):
-        trace_image(data, reference="a4", thickness_mm=4.0)
+    Profile.model_validate(trace_image(data, reference="a4", thickness_mm=4.0)["profile"])

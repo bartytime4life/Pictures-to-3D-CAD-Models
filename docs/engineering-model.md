@@ -175,8 +175,11 @@ physical camera assumptions remain. The [directional-spread qualification](valid
 documents missed directional cases and unknown outcomes for its research
 diagnostic. The tracer's own covariance fit adds orientation-support and
 per-direction adequacy rules and traces a uniform directional blur by direction
-([reference-sheet tracing](reference-sheet.md), §3). Supported nonparallel
-fillets now use that empirical rectified-image covariance in their
+([reference-sheet tracing](reference-sheet.md), §3). Supported edges can also
+use their directly measured directional widths when a full
+covariance is unavailable. A two-direction shadow-blurring covariance is not an
+identified covariance for geometry correction. Supported nonparallel
+fillets with an accepted empirical rectified-image covariance use it in their
 [Gaussian corner model](anisotropic-corners.md); unresolved covariance fits or
 mixed supplied-covariance supports normally retain the affected traced boundary.
 If the corrected source ring is invalid, a frozen, already accepted geometric fit
@@ -232,14 +235,97 @@ complete-fit medians are 2.75–3.91 seconds, and all archived target passes and
 completion flags are preserved. Numerical parity and faster evaluation leave
 the observation-model and independent dimensional checks above necessary.
 
-The [analytic-normal diagnostic](validation/finite-analytic-normal-information.md)
-adds a direct counterexample to interpreting residual improvement as geometry
-improvement. All ten bounded trials reduce conditional residuals, while three
-worsen centre, radius and chord-position errors against synthetic truth relative
-to the archived baseline fits. Normal
-motion does not remove the three locally resolved covariance directions under
-the tested model. These results support checking image formation and reserved
-dimensions before adopting an additional fitted parameter.
+The [completed acquisition-operator study](validation/finite-acquisition-operator.md)
+tests that model at supplied true geometry and brightness, before any fitting.
+Its 16 new synthetic source scenes give 32 scale records and 128 paired
+stage/covariance comparisons. Even matching formal Gaussian second moments
+leaves 9/32 unquantized comparisons incompatible with the one-level criterion;
+the decoded-PNG lane has 16/32 incompatible and one inconclusive. These are
+intensity-model outcomes, not centre/radius recovery or physical accuracy.
+The complete 123-artifact package includes an 87-file source snapshot at
+`0714aad`, with the original bootstrap failure and separate scalar-normalization
+history retained. This evidence does not validate current main: the study uses
+flat illumination and its pinned acquisition source, while current main also
+fits the paper's soft-shadow light. See the [method and scope](finite-acquisition-operator.md).
+
+The subsequent [independent source-cell mean](finite-acquisition-mean.md) now
+reproduces those supplied discrete stages within its frozen engineering checks.
+Its [128-comparison record](validation/finite-acquisition-mean.md) is a forward
+qualification, not an inverse-recovery result. Analytic pixel-area integration
+and explicit sampling replace a Gaussian point approximation; unknown camera
+calibration, source response and illumination are not inferred. Quantization
+requires separate derivative and recovery treatment before automatic adoption.
+Even `srgb8=False` retains float32 storage transitions. The subsequent
+[unrounded area sensitivities and fixed linear operator](finite-cell-sensitivity.md)
+are declared separately and have their own qualification. They do not
+differentiate those rounded stages or recover geometry; small intensity
+residuals alone do not establish dimensional accuracy.
+
+A separately frozen [local recovery prototype](finite-acquisition-recovery.md)
+uses these operators to fit five geometry parameters and two bounded brightness
+levels; its modules are absent from this main-based source. The first protocol
+at `7ec6803` passes 4/12 matched cases. The continuation at `e6e2c2` passes 9/12:
+four smooth, four float32-staged and one PNG case. Both complete 24-row protocols,
+including 12 adverse rows, exit **1**. The continuation's **459 focused test
+passes** are separate software evidence, not a full application or camera result.
+Reserved pixels entered initialization, so their residuals are conditional checks.
+The [retained results and audit limits](validation/finite-acquisition-recovery.md)
+do not establish unique geometry, automatic tracing, a GUI/HTTP mode or physical
+accuracy.
+
+The later [coupled search](finite-acquisition-coupled.md) reaches **11/12**
+matched target passes; the [source-event continuation](finite-acquisition-events.md)
+stays at **11/12**. Both complete 24-case protocols still exit 1. Their first
+focused suites pass 548 tests/nine subtests and 653 tests/21 subtests, respectively.
+The [completed results](validation/finite-acquisition-continuations.md) and
+[saved-only audits](finite-acquisition-saved-audit.md) retain the remaining PNG
+miss, first failures and 28 historical precision unknowns. Candidate code and
+complete local ZIPs remain separate from this main runtime and workbench UI.
+
+The [protected-source-bin design](finite-acquisition-protected.md) retains its
+eight failed first controls. The [exact active-face follow-up](finite-acquisition-protected-active.md)
+preserves its first test-expectation failure; a separately frozen corrected
+selection passes **821 tests and 33 subtests**. Its complete original 24-case
+study still fails at **11/12 matched passes**. The later saved-only
+[physical-rounding diagnostic](finite-acquisition-physical-rounding.md) verifies
+one rational local optimum but finds **zero accepted candidates among 128
+adjacent physical corners**, with no arithmetic unknowns. See the
+[complete results and source bindings](validation/finite-acquisition-physical-rounding.md).
+The separately frozen [inward-margin construction](finite-acquisition-inward-margin.md)
+passes 103 selected controls and all five gates for all 128 new adjacent
+corners; an independent saved-data audit passes 8,030 checks. The old 0/128
+result remains unchanged. The later [paired literal check](finite-acquisition-inward-literal.md)
+exactly reproduces the baseline but raises actual training cost from
+0.302031169350812 to 0.40923713513984694, so its predetermined candidate is
+rejected. Target source cell 62 reaches code 92; collateral cell 33 changes
+106 to 105. [Complete negative result](validation/finite-acquisition-inward-literal.md).
+Full recovery remains 11/12; acquisition-aware fitter integration is absent from main.
+
+The subsequent [observed-defect correction](finite-acquisition-defect-corrector.md)
+uses one fixed equality-restoration step and one nearest physical tuple. Its
+first actual pair reduces training cost **0.302031169350812 to 0.0** on the
+135 supplied synthetic PNG training samples. Only source 62 changes code
+(93 to 92), with no collateral code change. [Complete paired result](validation/finite-acquisition-defect-corrector.md).
+That standalone probe did not rerun full recovery. The subsequent live study
+has its own source freeze and result; the earlier failed protocols
+and main runtime remain unchanged.
+
+The separate [live restoration controller](finite-acquisition-restoration-result.md)
+is now frozen and executed in local research. Its selected controls pass
+1,169 tests and 33 subtests, with one malformed predecessor node deselected
+and independently replaced. The fresh original 24-case study remains
+**11/12 matched passes, exit 1**. Middle PNG has zero training and conditional
+reserved residuals but misses the fraction target: 0.003206949 > 0.002.
+It adds no main runtime, HTTP mode or workbench control.
+
+The subsequent [same-image diagnostic](finite-acquisition-codecell-probe.md)
+qualifies 168 actual alternatives across four eligible fits in research `44ad56c`.
+Its conditional minor-case two-witness bound describes the fixed numerical
+model/domain, not physical uncertainty or a new recovery result. The original
+11/12 recovery failure remains; [complete evidence](validation/finite-acquisition-codecell-result.md).
+The diagnostic remains outside this runtime and UI.
+
+These separate local studies add no main runtime or workbench integration.
 
 A source-derived straight-edge direction may still align the display and
 profile when a ring is retained as line geometry. The rigid rotation preserves
@@ -254,3 +340,7 @@ coverage. The [initial-fit support repair](validation/fit-support.md) addresses
 the reproduced extrapolation before Gaussian/design reconstruction; it does not
 establish final model adequacy. The optional bounded-height decision above retains its separate,
 user-supplied assumptions.
+
+### Experimental normal derivative
+
+The [analytic-normal study](finite-analytic-normal-information.md) compares fixed and moving normals at a shared cutoff. The results apply to the frozen observations and do not establish physical accuracy.
