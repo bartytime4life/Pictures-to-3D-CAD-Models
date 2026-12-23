@@ -19,7 +19,7 @@ synthetic inputs and software evidence; no private photograph is included.
 ## Lossless report and receipts
 
 The [full report](../../results/finite-normal-derivative-v1.json.gz) is a lossless
-gzip of 91,924,054 bytes, decoded SHA-256
+gzip (11,515,718 bytes) of the 91,924,054-byte report, decoded SHA-256
 `d31fcb0436daee9e91bd21d78c1650901916a8c2c77bf6c7e351da61c04e113f`.
 It retains every scene, query-role mapping, candidate status/error/work record,
 independent source partition, quadrature order, tail bound and positive-area
@@ -33,7 +33,13 @@ renaming them into supported CLIs.
 
 ## Verify without a new model call
 
-From the repository root, use a fresh review directory:
+The manifest checks below run from the repository root. The final arithmetic
+audit also requires the 33 source files from the original study revision
+`d40502f`. Newer application code will correctly fail that source check.
+Use a separate checkout at that revision for the arithmetic audit and keep
+the decoded report outside the checkout. Pass its path to `--report`.
+The [redaction record](../../path-redactions.json) covers the progress log.
+Use a fresh review directory for the following commands.
 
 ```bash
 mkdir -p .local/verification/normal-review

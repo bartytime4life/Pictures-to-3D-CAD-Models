@@ -42,10 +42,10 @@
     {
       "path": "studies/fixtures/finite-cell-sensitivity-v1/first-run.log.gz",
       "encoding": "gzip",
-      "stored_bytes": 410,
-      "sha256": "951d1abfd0934155b415d3a36734c5295ef92773945de7a4f946fec1430dddd5",
-      "decoded_bytes": 1229,
-      "decoded_sha256": "972bcc1885505c26d5eea411ab5d3d13e2bfb33717ba018f50df758bea90bf38"
+      "stored_bytes": 381,
+      "sha256": "dfb75979f0136a46a4839a0aacca1321e1a5d07771bbce02b481028e68d2c16a",
+      "decoded_bytes": 1198,
+      "decoded_sha256": "2e73fbafa58ab0a3ac782ffc58d1f63248a734a9d6d8aeaeaf175fe8e2d31a56"
     },
     {
       "path": "studies/fixtures/finite-cell-sensitivity-v1/qualification-scope.json",

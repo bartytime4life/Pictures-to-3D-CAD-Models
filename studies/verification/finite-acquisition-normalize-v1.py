@@ -15,7 +15,7 @@ import re
 import struct
 from pathlib import Path
 
-SOURCE_SHA256 = "15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078"
+SOURCE_SHA256 = "42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2"
 FLOAT32 = re.compile(r"np\.float32\(([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\)")
 
 

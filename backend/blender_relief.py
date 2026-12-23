@@ -514,7 +514,7 @@ def main():
         bpy.ops.render.render(write_still=True)
     if "--save" in options:
         bpy.ops.wm.save_as_mainfile(filepath=options["--save"])
-    print(f"Pictures to CAD: built {config['mode']} '{config['name']}' from {folder}")
+    print("Pictures to CAD: Blender build complete.")
 
 
 main()

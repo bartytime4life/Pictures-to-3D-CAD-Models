@@ -1,15 +1,183 @@
 # Workbench change log
 
-## Scientific assumptions and reproducible derivations — November 16, 2026
+## Flat-part project library — November 17, 2026
 
-- Added a [science audit](science-audit.md) across calibration, optics, shadow
-  fitting, CAD, uncertainty and relief depth, with primary scientific sources.
-- Independently verified quadratic Gaussian moments; observed plateau curvature
-  must not be counted twice. Retained a reproducible two-dimensional lighting
-  counterexample as an unresolved model limit, without enabling a correction.
-- Clarified that affine-invariant learned inverse depth is not guaranteed metric
-  depth or ordering, and that generalized bas-relief ambiguity changes albedo as
-  well as illumination under its stated imaging assumptions.
+- Save editable versions of flat-part projects in the current browser, browse
+  outline thumbnails, and find snapshots by name, tag or print status.
+- Record dated print attempts and notes for each saved version. Reopen a
+  snapshot in the workbench or download its editable recipe.
+- Preserve print metadata and history in the browser library when downloading
+  the portable recipe. See [the Project library workflow](workflows.md#save-snapshots-and-record-prints).
+
+## Image inspection and bounded photo search — November 17, 2026
+
+- Inspect a source image's histogram, tones and edges, compare aligned images,
+  and send the original into Flat part or Relief. See [Image inspection](image-inspection.md).
+- Bound exact photo matching's score matrix to 2 MiB with default settings.
+  Cancelling regrouping preserves the previous groups. See [bounded photo search](bounded-photo-search.md).
+
+## Shape designer and Creative tools — November 17, 2026
+
+- Build connected flat parts from common shapes and through cutouts. Save the
+  editable composition, export STEP/STL/DXF, or transfer the outline for print
+  planning. See [Shape designer](shape-designer.md).
+- Explore directions, refine a concept or plan the making with an installed
+  local Ollama chat model. Download the submitted brief and generated notes.
+  See [Creative tools](creative-tools.md).
+
+## Studio export recovery and keyboard controls — November 17, 2026
+
+- Clearing temporary exports now invalidates retained Relief results as well as
+  the Flat part model. Relief keeps its picture and settings, disables deleted
+  downloads and Blender actions, and asks for an explicit rebuild. Late responses
+  from before cleanup cannot restore deleted exports; failed cleanup keeps valid
+  results available.
+- The command search's hidden accessible label is positioned within its control
+  on narrow phones. Its complete accessible name remains available, and the
+  existing strict screen-overflow check remains in place.
+- Science endpoint exploration keeps a stable slider range after a larger shift
+  is entered, restored or imported. Keyboard users can move in both directions
+  without the upper bound shrinking. The Science and Knowledge import buttons
+  remain keyboard accessible without an extra invisible file-input tab stop.
+
+## Precision Studio source integration — November 17, 2026
+
+- A shared command launcher and responsive workspace navigation retain edits while
+  switching among Flat part, Relief, Photo library, Knowledge and Science lab.
+  Source, CAD and bed inspection controls change the view without changing exports.
+- Quick edit adds linked target dimensions, presets and bounded undo/redo. Optional
+  outline-based background removal and user-marked common-object references help
+  prepare the photograph and establish explicit scale.
+- Prepare for slicing records layer height, walls, infill, supports and adhesion.
+  Five slicer handoff targets now include OrcaSlicer and Cura; process plans remain
+  notes for manual review in the receiving slicer, without native presets or G-code.
+- Knowledge adds searchable guides, local notes and validated backups. Science lab
+  adds editable scale, layer and measured-fit scenarios with explicit assumptions.
+  A read-only local API supplies curated project guides and matching downloads.
+- Task-oriented guides and the documentation index accompany the interface.
+  Application [PR #161](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/161)
+  and documentation [PR #163](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/163)
+  are merged into main. Source integration does not establish a released package,
+  native slicer import, deployment or physical printing.
+
+## Interface, navigation and API bug sweep — November 16, 2026
+
+A review of every studio in the browser and of the frontend and API code
+([validation](validation.md#interface-navigation-and-api-bug-sweep--november-16-2026)).
+
+- **Tabs:** each studio now has its own page title (it always read "Photo to
+  profile workbench"). Each keeps its own scroll position, so a studio opened for
+  the first time starts at its top instead of where the last one was scrolled.
+- **Phones:** screen-reader-only text, such as the hidden end of **Search commands
+  and help**, no longer reaches past the screen edge at 320 px.
+- **Workbench:**
+  - A library photo over 32 MiB no longer leaves every control disabled behind
+    "Loading sample…".
+  - A refused file in the photo dialog shows its error inside the dialog.
+  - The drop overlay no longer flickers during a drag, and the photo no longer
+    blinks on each keystroke.
+- **Design & print:**
+  - A typed `0` or a leading zero stays visible.
+  - Each group shows its own error beside the field at fault, marked as invalid.
+    A nozzle under 0.2 mm is no longer flagged as a layer-height error, since
+    choosing it lowers the layer height to match.
+  - The panel no longer fails when the printer catalogue is missing.
+- **3D preview:** after a failed render or lost graphics context, a new build
+  shows its model again.
+- **Relief studio:**
+  - An invalid setting no longer locks every control on "Loading the sample…".
+  - File names over 100 characters no longer fail the build.
+  - Calibration uses the thicknesses of the wedge you printed and reports skipped
+    steps by their real number.
+  - Elevation-map spheres are checked before upload.
+- **Photo library:**
+  - Counts read "1 photo", "1 picture" and "1 copy or look-alike".
+  - A selected photo's details scroll into view and take focus.
+  - A crunch shorter than one poll is no longer missed.
+  - Out-of-order status replies are ignored.
+  - A failed first load is retried.
+- **API:**
+  - The photo library refuses requests made under unrecognised dotted host names,
+    so a web page that re-points its own DNS name at this computer cannot read
+    your photos. List other names in `PICAD_ALLOWED_HOSTS`.
+  - Library IDs and offsets beyond SQLite's 64-bit range get a 422, not a 500.
+  - 3MF names drop characters XML cannot hold.
+  - A picture search with a very long file extension no longer fails.
+  - Calibration refuses negative thicknesses, equal thicknesses and flat
+    readings. Flat readings used to return a half-value of about 10¹⁶ mm with
+    r² = 1.
+
+## Documentation and mathematics audit — November 16, 2026
+
+- Every guide and record was checked against the code and saved data, formula by
+  formula ([validation](validation.md#documentation-and-mathematics-audit--november-16-2026)).
+  No method formula was wrong; stale, imprecise and unreproducible statements were
+  corrected:
+  - API, security and export docs now include QIDI Studio as the third slicer. The
+    PDF's centre marks are on circles of a fitted outline only.
+  - The photo library: a JPEG is decoded at reduced scale from 7.6 megapixels, not 8.
+    The model table gives the real graphics-card and processor order. _Detail_
+    without a subject uses half the frame. The edge-blur table is re-measured with
+    stated seeds. With all fourteen parts ViT-B/16 merges two pairs of look-alike
+    parts, and it is about twice as fast as ViT-L/16, not three times.
+  - The relief guide: the hemisphere sample's volume is 0.22 % below ideal, not
+    within 0.2 %. The lamp's mesh-volume difference grows with size. The frame
+    adds points beyond the 250,000-point cap. Lithophane targets are relative to
+    the 99.5th-percentile white under auto exposure.
+  - Reference-sheet tracing: the shadow fit's start radii (3 σ and 2 σ from the
+    traced footprint), the profile window behind the wall-bias table, and the
+    extra conditions on the lens and focal-length estimates.
+  - Research records: the affine audit's source binding, a misattributed seed
+    error, fit times, swapped level letters between guides, and stale "not yet
+    run" notes in five recovery records.
+  - Reference library: the unit-detective calculator ranks by relative error (the
+    formula shown said log ratio), overflow checks cover only `uncertainty` and
+    `wind`, and `meshcheck` does not test the volume's sign.
+- The relief studio reduces a large photo in linear light, so fine detail in a
+  lithophane keeps its brightness (a one-pixel checkerboard kept 50 % of the light,
+  where resampling saved values left 21 %). Depth maps are resampled as before.
+- An elevation map's suggested largest exaggeration is rounded down, so the value it
+  names is accepted. A map whose printed relief is under 0.1 mm is now told to raise
+  the exaggeration instead of being refused as not fitting the sphere.
+
+## One message in the empty CAD preview — November 16, 2026
+
+- After a photo of your own was traced and before a model was built, the CAD preview
+  drew two messages on top of each other: the page's "Your solid starts here." and the
+  3D viewer's own placeholder. The viewer's placeholder is now off on the flat-part
+  page, so only the page's message shows; the viewer still says when a solid is being
+  built. A browser test checks one heading and no overlapping text at desktop and
+  phone widths.
+
+## A photo library that crunches whole folders, with optional DINOv3 features — November 16, 2026
+
+- A third studio, **Library**, indexes folders of photos on this computer or photos
+  sent through the browser. Reader processes decode each picture with the workbench's
+  own decoders, write a 512-pixel preview and measure edge blur; the catalogue is a
+  SQLite file under `.local/library`. Originals are only read. Views sort and filter
+  by name, date, sharpness, detail and size; the grid draws only the rows on screen.
+- Edge blur is the Gaussian width of the strongest edges in the photo's own pixels,
+  solved from each edge's rise and step height, along the colour direction of most
+  contrast. On renders with 0.5 to 4 px of blur it read 0.65 to 4.12 px (re-measured
+  with stated seeds; the 0.8 to 4.1 first quoted did not reproduce).
+- With the optional DINOv3 model (`make vision-model WEIGHTS=folder`; weights from Meta
+  under its licence, never downloaded here) each photo gets a subject region, found by
+  fitting the background as a plane in feature space, and a subject vector. The library
+  then groups shots of one subject, marks the most detailed shot of each group, flags
+  re-saved and resized look-alikes, and finds the photos most like any picture.
+- On rendered parts held out from tuning, ViT-B/16 returned the same part first for all
+  56 shots (0.857 with the whole-picture vector), grouped all seven parts correctly
+  and found all 42 planted copies. With fourteen parts together, group precision was
+  0.76: the L- and T-brackets shared a group, and so did the oval and ring gaskets. The best shot was the truly most
+  detailed in 3 of 7 held-out groups and 9 of 13 with all fourteen parts. These are
+  drawings, not photographs.
+- A crunch read 12-megapixel JPEGs at about 100 a second and described them at about
+  175 a second on a 16-core computer with an RTX 5080.
+- **Open in Flat part** and **Open in Relief** hand the chosen original to that studio.
+  Catalogue exports are CSV and JSON. The header gained a fourth tab and tighter
+  spacing between 1251 and 1450 px so the project name stays whole.
+- See the [guide](photo-library.md) and the [validation record](validation/photo-library.md),
+  which also lists the methods tried and rejected.
 
 ## Constrained shadow solver — November 16, 2026
 
@@ -139,6 +307,18 @@
   shift had been partly offset ([reference-sheet tracing](reference-sheet.md), §3 and
   Limits).
 
+## Optional AI depth for reliefs — November 14, 2026
+
+- **Picture type: Photo → AI depth** in the relief studio estimates relative depth
+  from an ordinary photo with Depth Anything V2 Small (Apache-2.0, ONNX, pinned
+  revision and SHA-256) and builds a flat relief from it (#143). It runs on the CPU
+  through ONNX Runtime, with no account or upload. Setup does not download the model;
+  `make depth-model` does, and checks its hash. On the moon sample's sunlit disc AI
+  depth ranks the true heights at Spearman ρ = 0.94 with 8.7 % aligned RMS error,
+  where photo brightness scores −0.16 and 21.8 % (`make depth-benchmark`;
+  [relief guide](relief.md#measured-on-the-moon-sample)). The estimate is relative
+  depth only: size still comes from the width and thickness settings.
+
 ## The blurred edge's tail measured, not assumed — November 14, 2026
 
 - Before placing an edge, the tracer removes the blurred step's own tail from each
@@ -171,7 +351,8 @@
   Exports are STL, 3MF, a 16-bit height map and a Blender scene that rebuilds the
   same solid.
 - An empty 3D panel shows only the studio's own message (#130). A moon depth-map
-  sample builds a true hemisphere within 0.1 mm (#132).
+  sample builds a true hemisphere: median heights within 0.1 mm at the five rings
+  measured, tested to 0.6 mm (#132).
 - Shape: Sphere wraps a 2:1 world map around a hollow ball with a flat base ring: a
   moon lamp or a relief globe (#135). A Cycles render of a uniform lamp matches
   Beer-Lambert through the shell within 0.6% ([relief studio](relief.md)).
@@ -325,7 +506,6 @@
   target impossible. [Method](finite-acquisition-restoration-result.md).
 - Refresh all current guide entry points. Historical records, frozen source,
   main runtime, generated library outputs and physical status retain their scope.
-
 
 ## Unrun restoration candidate documented — November 14, 2026 UTC
 
@@ -807,7 +987,6 @@ library maintains its own [revision history](../reference-library/CHANGELOG.md).
   unchanged. Actual sampled Gaussian-step regressions and the bounded scope are
   recorded in [directional-blur rank validation](validation/directional-blur-rank.md).
 
-
 ## A shadow's push on a hole's centre — November 12, 2026
 
 - The shadow correction's first harmonic round each ring is kept where it is
@@ -970,3 +1149,14 @@ records for their checks and limitations.
 These records do not establish a released package, native slicer acceptance,
 live-model quality or physical fit. Earlier changes remain traceable through Git
 history and the dated [validation records](validation.md).
+
+## Scientific assumptions and reproducible derivations — November 16, 2026
+
+- Added a [science audit](science-audit.md) across calibration, optics, shadow
+  fitting, CAD, uncertainty and relief depth, with primary scientific sources.
+- Independently verified quadratic Gaussian moments; observed plateau curvature
+  must not be counted twice. Retained a reproducible two-dimensional lighting
+  counterexample as an unresolved model limit, without enabling a correction.
+- Clarified that affine-invariant learned inverse depth is not guaranteed metric
+  depth or ordering, and that generalized bas-relief ambiguity changes albedo as
+  well as illumination under its stated imaging assumptions.

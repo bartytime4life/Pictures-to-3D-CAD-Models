@@ -1,6 +1,6 @@
 # Development and setup
 
-Run commands from the repository root unless a command explicitly says otherwise. An existing Codex cloud task already has an isolated checkout; use it directly rather than creating another worktree for normal setup.
+Run commands from the repository root unless a command names another directory.
 
 See the [documentation index](README.md) for usage and method guides, and
 [Contributing](contributing.md) for change scope, review and evidence practices.
@@ -24,27 +24,45 @@ The companion library uses the `python3` and `node` found on `PATH` (it needs Py
 ## Install and run
 
 ```bash
-make setup
+make setup-app
+make doctor
 make start
 ```
 
-`make setup` prepares both components. Workbench setup uses `uv.lock` and the root `package-lock.json`, then builds the frontend. HEIC decoding comes from the `pi-heif` wheel (BSD-3-Clause), which bundles libheif and libde265 (LGPL-3.0) and needs no system package; it can read HEIC but not write it, so the HEIC files in `tests/fixtures/` were written with `pillow-heif`. Library setup creates `reference-library/.venv`, installs its PDF requirements, and runs `npm ci` against the library's own lockfile. The environments and dependency declarations remain separate.
+`make setup-app` is sufficient to run the application and read the included handbook. Use `make setup` to prepare both the app and the separate reference-library development environment. Workbench setup uses `uv.lock` and the root `package-lock.json`, then builds the frontend. HEIC decoding comes from the `pi-heif` wheel (BSD-3-Clause), which bundles libheif and libde265 (LGPL-3.0) and needs no system package; it can read HEIC but not write it, so the HEIC files in `tests/fixtures/` were written with `pillow-heif`. Library setup creates `reference-library/.venv`, installs its PDF requirements, and runs `npm ci` against the library's own lockfile. The environments and dependency declarations remain separate.
 
 `make start` runs the Python workbench service, which serves the compiled frontend, API, and published reference library on the same origin. The app header opens `/reference-library/index.html#cad` separately. The library route only serves an explicit set of reader files; personal native builds, temporary outputs, scripts, and environments remain outside it. `make setup-app` and the existing `./scripts/setup.sh` prepare only that workbench; `./scripts/start.sh` remains the direct startup command. A library-only contributor can use `make setup-library`.
 
 Keep the terminal running after startup and open [Pictures to CAD](http://127.0.0.1:8000) in your browser on the same machine. For a managed remote host, use its supported browser or port forwarding. The normal server uses port 8000. Do not assume a background process will survive a new cloud task or an environment snapshot restore; run the start script again in the restored environment.
 
+### Check setup without changing it
+
+Run `make doctor`, or `./scripts/doctor.sh --json` for a structured report. The script uses this checkout's `.venv` when present; it also runs before setup with Python 3.10+ so it can explain missing requirements. A successful exit means the project environment uses Python 3.12, required package metadata is present, and the built HTML references existing local assets. It does not validate binary imports, CAD construction, live API behavior, or frontend source freshness; use the build, test and smoke commands for those checks.
+
+The optional Ollama check reads only `/api/tags` and `/api/show` from the configured HTTP loopback endpoint, with a shared 1.5-second budget and bounded response size. A ready result requires installed local weights advertising text completion; embedding-only and cloud aliases do not qualify. It never pulls models or calls inference. An unavailable optional capability does not fail the overall check. Use `./scripts/doctor.sh --skip-ai` when no local network check is wanted, or `.venv/bin/python scripts/check_ai.py --probe` to explicitly request synthetic inference tests. The report omits configured addresses, filesystem paths, model names and raw errors so the same summary can be shown inside the app.
+
+Node.js and npm are reported as optional development tools. They are needed to install or rebuild the interface, while an already built interface runs from the Python service without Node.js. The report does not modify environments, package caches, photo libraries or model stores.
+
+### Identify the running build
+
+Start → Local setup → Setup details shows the browser interface, service startup source snapshot, and built interface on disk. `make doctor`, `/api/runtime` and `/api/health` expose the same service/build identifiers. Git revision and checkout state are captured at startup/build time, so local changes remain visible; Git is optional and unknown metadata is reported explicitly.
+
+`npm run build` embeds one frontend input fingerprint in the browser bundle and emits the same metadata as `frontend/dist/build-info.json`. If a later build changes those inputs while a page remains open, refreshing setup reports the difference and reminds you to save or download drafts before reloading. Live development mode is labeled separately and suppresses this production-build comparison. After changing Python code, restart the service to capture the new startup source snapshot.
+
+These fingerprints identify source inputs, not installed dependency bytes, generated-bundle integrity, CAD correctness or physical acceptance. The backend fingerprint covers regular Python files under `backend` plus `requirements.txt` and `pyproject.toml`. Frontend inputs cover `frontend/src`, build/configuration files, package manifests and the bundled public sample/appearance assets listed in `scripts/frontendBuildInfo.ts`. Add new standalone public assets to that list when extending the app. No user photo library, model store, output directory or filesystem path is included in the published metadata. Missing build metadata leaves an otherwise prepared app usable.
+
 The default bind address is `127.0.0.1`. The supported startup settings are:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PICAD_PYTHON` | first 3.12 of `python3.12`, `python3` | Python 3.12 interpreter that `setup.sh` builds `.venv` from |
-| `PICAD_HOST` | `127.0.0.1` | API and built-interface bind address for `start.sh` |
-| `PICAD_PORT` | `8000` | API and built-interface port for `start.sh` |
-| `PICAD_DEV_HOST` | `127.0.0.1` | Vite bind address for `dev.sh`; the development API remains on port 8000 |
-| `PICTURES_CAD_JOB_DIR` | Repository `.local/jobs` | Temporary model artifact directory |
-| `PICTURES_CAD_OLLAMA_URL` | `http://127.0.0.1:11434` | Optional assistant's HTTP loopback endpoint on the backend host |
-| `PICTURES_CAD_OLLAMA_MODEL` | `qwen3:1.7b` | Preferred installed assistant model; otherwise selects that default if installed, then the smallest local model |
+| Variable                    | Default                               | Purpose                                                                                                                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PICAD_PYTHON`              | first 3.12 of `python3.12`, `python3` | Python 3.12 interpreter that `setup.sh` builds `.venv` from                                                                                                                                                                                                                                                                   |
+| `PICAD_HOST`                | `127.0.0.1`                           | API and built-interface bind address for `start.sh`                                                                                                                                                                                                                                                                           |
+| `PICAD_PORT`                | `8000`                                | API and built-interface port for `start.sh`                                                                                                                                                                                                                                                                                   |
+| `PICAD_DEV_HOST`            | `127.0.0.1`                           | Vite bind address for `dev.sh`; the development API remains on port 8000                                                                                                                                                                                                                                                      |
+| `PICTURES_CAD_JOB_DIR`      | Repository `.local/jobs`              | Temporary model artifact directory                                                                                                                                                                                                                                                                                            |
+| `PICTURES_CAD_OLLAMA_URL`   | `http://127.0.0.1:11434`              | Optional assistant's HTTP loopback endpoint on the backend host                                                                                                                                                                                                                                                               |
+| `PICTURES_CAD_OLLAMA_MODEL` | `qwen3:1.7b`                          | Preferred installed assistant model; otherwise selects that default if installed, then the smallest local model                                                                                                                                                                                                               |
+| `PICAD_ALLOWED_HOSTS`       | empty                                 | Extra dotted host names (comma-separated, or `*`) that the photo library answers at. IP addresses, single-label names such as `localhost` or this computer's name, `*.localhost` and `*.local` always work. Any other name gets a 403, so a web page that re-points its own DNS name at this computer cannot read your photos |
 
 Changing the bind address can expose a service to other machines. Use the intended host access controls; the application itself has no account authentication.
 
@@ -79,21 +97,24 @@ The reference library intentionally commits generated HTML, figures, and its PDF
 
 Run `make` for help. Component targets delegate to the existing scripts and library Makefile.
 
-| Command | Scope |
-| --- | --- |
-| `make setup` | Prepare both components; no system tools, browser, or model downloads |
-| `make start` / `make dev` | Run the production workbench / workbench with hot reload |
-| `make build` | Build the workbench and library outputs, including the library PDF |
-| `make test` | Workbench Python/build/browser checks, then library Python/Node/browser checks |
-| `make lint` | Workbench Ruff and frontend/browser-source formatting checks |
-| `make smoke` | Check an already running workbench through its real trace/build/export API |
-| `make photo-benchmark PHOTOS=folder` | Trace a folder of your own reference-sheet photos and compare them with your caliper measurements ([guide](photo-benchmark.md)) |
-| `make corner-sweep` | Fit synthetic blurred filleted corners and report radius error; it does not measure a real camera or part |
-| `make freecad` | Check fitted synthetic STEP/DXF imports using a separately installed `FREECADCMD` |
-| `make slicers` | Inspect executable discovery without starting a slicer |
-| `make setup-app` / `make setup-library` | Prepare one component |
-| `make build-app` / `make build-library` | Build one component |
-| `make test-app` / `make test-library` | Validate one component |
+| Command                                 | Scope                                                                                                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make setup`                            | Prepare both components; no system tools, browser, or model downloads                                                                                     |
+| `make doctor`                           | Read-only app setup and optional local AI metadata check; missing optional tools do not fail the check                                                   |
+| `make start` / `make dev`               | Run the production workbench / workbench with hot reload                                                                                                  |
+| `make build`                            | Build the workbench and library outputs, including the library PDF                                                                                        |
+| `make test`                             | Workbench Python/build/TypeScript-unit/browser checks, then library Python/Node/browser checks                                                            |
+| `make lint`                             | Workbench Ruff and frontend/browser-source formatting checks                                                                                              |
+| `make smoke`                            | Check an already running workbench through its real trace/build/export API                                                                                |
+| `make photo-benchmark PHOTOS=folder`    | Trace a folder of your own reference-sheet photos and compare them with your caliper measurements ([guide](photo-benchmark.md))                           |
+| `make corner-sweep`                     | Fit synthetic blurred filleted corners and report radius error; it does not measure a real camera or part                                                 |
+| `make freecad`                          | Check fitted synthetic STEP/DXF imports using a separately installed `FREECADCMD`                                                                         |
+| `make slicers`                          | Inspect executable discovery without starting a slicer                                                                                                    |
+| `make vision-model WEIGHTS=folder`      | Build the optional DINOv3 environment for the photo library and link verified weight files you obtained ([guide](photo-library.md#optional-vision-model)) |
+| `make vision-benchmark`                 | Score the photo library's vision features on rendered parts with the installed model; it does not measure real photographs                                |
+| `make setup-app` / `make setup-library` | Prepare one component                                                                                                                                     |
+| `make build-app` / `make build-library` | Build one component                                                                                                                                       |
+| `make test-app` / `make test-library`   | Validate one component                                                                                                                                    |
 
 The library's full build requires its PDF dependencies and fonts. The root library browser target uses an ephemeral loopback HTTP server; the standalone library check defaults to `file://`. `CAD_REFERENCE_BROWSER_TRANSPORT=file` or `http` selects that transport when invoking the library directly. This is a test mechanism; the distributed HTML still opens offline. See [library build instructions](../reference-library/BUILD.md) for its additional release, archive, and optional network-check targets.
 
@@ -105,19 +126,22 @@ make lint
 ```
 
 For just the workbench, use `make test-app` or `./scripts/test.sh`, which currently
-runs Python tests, the frontend build, then browser scenarios. Setup already
+runs Python tests, the frontend build, pure TypeScript unit tests, then browser scenarios. Setup already
 builds the frontend. When replaying stages manually from a clean checkout, build
 first so checks that serve the compiled interface use current assets:
 
 ```bash
 npm run build
 .venv/bin/python -m pytest -q
+npm run test:unit
 npm run test:e2e
 ```
 
 `make test-library` runs the independent library tests and browser checks without rerunning CAD workbench tests. Native OpenSCAD checks report skips if the tool is absent; those skips do not establish that rendering passed. Workbench source export does not require the executable. When it is available, `tests/test_mesh_interop.py` renders exported SCAD and compares simplified/scaled single and split-piece geometry, volume, and holes with the built CAD result. The library CI installs OpenSCAD and executes the required plate pipeline separately.
 
 Backend checks should exercise image parsing, geometry validation, dimensional bounds, topology, and exported-file re-imports. Browser checks should exercise the actual conversion path, edits, outdated-result handling, exports, input failures, and responsive navigation.
+
+Pure TypeScript suites under `tests/unit` exercise design arithmetic/history, plate projection and Science scenario calculations without a browser. The unit runner discovers `*.test.ts` files. For Knowledge and Science changes, cover JSON validation, storage recovery, same-page navigation and view-only behavior separately from CAD construction. The read-only documentation API has a fixed guide allowlist; test its file bounds and refusal behavior when changing that route.
 
 Design/print checks should also verify that XY and thickness percentages preserve measured inputs, that relative-detail approximation remains valid, and that generated split solids have consistent volumes and per-part exports. Check continuous-angle placement witnesses, conservative curve enclosures and unknown-fit cases rather than just 0°/90°. Cover version 2 polygon and version 3 fitted/reference recipe round-trips, version 1 import defaults, and browser-held measurement notes separately from server handoff recipes. Color/material preview must not alter mesh coordinates or imply material/strength simulation. Test assistant Apply/Undo, stale advice-only answers and invalid-setting recovery separately from live model quality.
 
@@ -131,8 +155,8 @@ Use the revision-bound records in [validation.md](validation.md) to identify whi
 implementation was checked. A historical pass does not establish a later head,
 and listing a command here does not establish that it ran.
 
-This main-based source includes PR #103's paper-light/shadow model and preserves
-PR #82's 45-minute workbench job budget. It also contains the conditional
+This main-based source includes PR #103's paper-light/shadow model. The workbench
+CI job's time limit, 45 minutes from PR #82, is 60 minutes since PR #140. It also contains the conditional
 finite-material Python operators and immutable measured-ring preparation API;
 source-space calibration APIs from the separate research lineage remain absent.
 PR #114 adds shadow-free edge-width remeasurement only when its fitted model
@@ -257,6 +281,13 @@ the test checkout; preserve earlier reports before a rerun replaces them.
 
 The browser suite includes automated accessibility checks with `@axe-core/playwright`. Those checks cover the tested rendered states; they do not establish full accessibility conformance or replace keyboard and assistive-technology testing.
 
+For changes to user guidance, check relative links, image paths, headings and command examples against the checkout. The documentation API tests also exercise the guides served in Knowledge. To replay the snapshot and image-inspection workflows in Chromium, run the focused browser scenarios.
+
+```bash
+.venv/bin/python -m pytest -q tests/test_documentation.py
+npm run test:e2e -- tests/e2e/project-library.spec.ts tests/e2e/image-inspection.spec.ts
+```
+
 ## Continuous integration
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) validates the workbench using Python 3.12 and Node.js 24. It installs Chromium, runs Ruff and Prettier checks (`make lint`), executes the workbench test sequence, and retains browser reports and failure traces for seven days. [The reference-library workflow](../.github/workflows/reference-library.yml) separately regenerates its committed outputs, runs its tests, renders its OpenSCAD plate, and checks its browser interface.
@@ -291,4 +322,4 @@ The direct `.venv/bin/python scripts/smoke.py` command remains available. To che
 
 ## Optional slicer programs
 
-`make slicers` reports filesystem discovery for Bambu Studio, PrusaSlicer and QIDI Studio without starting them. Configure `PICAD_ENABLE_SLICER_LAUNCH=1` and absolute `PICAD_BAMBU_STUDIO` / `PICAD_PRUSA_SLICER` / `PICAD_QIDI_STUDIO` executable paths before startup to permit explicit local GUI handoff. Programs on PATH, common app locations and AppImages in `~/Applications` are also checked. Direct opening requires HTTP loopback and same-origin JSON; HTTPS loopback and remote workbenches use handoff ZIP downloads instead. Retained copies live in `.local/slicer-handoffs/` or `PICAD_SLICER_HANDOFF_DIR`, outside temporary job cleanup. See [slicer integration](slicers.md) for version targets and installation details.
+`make slicers` reports filesystem discovery for Bambu Studio, PrusaSlicer, QIDI Studio, OrcaSlicer and UltiMaker Cura without starting them. Configure `PICAD_ENABLE_SLICER_LAUNCH=1` and the required absolute executable paths before startup: `PICAD_BAMBU_STUDIO`, `PICAD_PRUSA_SLICER`, `PICAD_QIDI_STUDIO`, `PICAD_ORCA_SLICER` or `PICAD_CURA`. Programs on PATH, common app locations and AppImages in `~/Applications` are also checked. Direct opening requires HTTP loopback and same-origin JSON; HTTPS loopback and remote workbenches use handoff ZIP downloads instead. Retained copies live in `.local/slicer-handoffs/` or `PICAD_SLICER_HANDOFF_DIR`, outside temporary job cleanup. See [slicer integration](slicers.md) for version targets and installation details.

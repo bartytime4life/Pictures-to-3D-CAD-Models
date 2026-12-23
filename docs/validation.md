@@ -1,29 +1,143 @@
 # Validation results
 
-## Mathematics and science audit — November 16, 2026
+## Workspace and photo search records — November 17, 2026
 
-The [current audit](science-audit.md) starts from PR #154's merged source and
-maps calibration, optics, constrained fitting, geometry, uncertainty and relief
-depth to their assumptions and evidence. Its [reproducible identity report](validation/evidence/science-audit-20261116/model-identities.json)
-checks twelve Gaussian quadratic-light cases: maximum analytic/quadrature
-difference `9.95e-14` light units, with maximum 128/256-order difference
-`1.88e-12`. These are mathematical subproblem checks, not photo accuracy.
+| Area | Recorded checks |
+| --- | --- |
+| Flat-part Project library | Snapshot deduplication and persistence, print status/history, recipe download, rebuild and removal. [Browser scenario](../tests/e2e/project-library.spec.ts), [PR verification](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/172) |
+| Image inspection | Region and histogram calculations, representative desktop and phone flows, keyboard controls and unchanged-original handoff. [Verification record](validation/image-inspection.md) |
+| Bounded photo search | Top-k comparison, cancellation and rollback, plus scratch allocations on generated vectors. [Method and reproduction](bounded-photo-search.md), [benchmark receipt](validation/bounded-photo-search.json) |
+| Shape designer and Creative tools | Constructive geometry and export checks, workspace interactions and a live local Ollama probe. [Verification record](validation/creative-workspaces.md) |
 
-An independently integrated affine-light example retains an unresolved
-two-dimensional model discrepancy: edge level `100.5984134206` versus the
-normal-line routine's `99.9999478413`. The report does not label this outcome
-a model pass. Updated relief guidance also states the conditions on learned
-inverse depth and generalized bas-relief ambiguity. No two-dimensional optical
-correction, metric learned-depth recovery or physical qualification is delivered.
+Each record identifies its tested revision and inputs. For the current source baseline and hosted CI, see [source scope](project-status.md).
 
-Final local workbench verification: **1,479 Python tests passed**, 2 skipped,
-and 5 tests that launch installed Blender deselected; all **6 reference-sheet
-browser scenarios** passed against a dedicated rebuilt local app. Production
-build, Python lint, frontend formatting and the new-report formatting passed.
-The [commands, source bindings, exclusions and log hashes](validation/evidence/science-audit-20261116/verification.json)
-retain that scope. This is not a full reference-library, all-browser,
-hosted-CI, installed-runtime or physical qualification.
+## Interface, navigation and API bug sweep — November 16, 2026
 
+Starting from `main` at `1c41ac1` (PR #160), each studio was used in Chrome at desktop
+width and 375 px:
+- the workbench sample, width and scale validation, the guide and export dialogs
+- the Relief and Lithophane moon samples
+- a library folder crunch and its **Open in** hand-offs
+- the OpenSCAD workspace
+
+The frontend and API code was reviewed alongside. The branch was then rebased onto
+`36ada09` (PR #161) and later onto `1bdcc3b` (PR #165). PR #161 independently kept
+visited studios mounted, so its routing and hand-off code was kept, and this sweep
+adds per-studio titles and scroll positions on top. Fixes are listed in the
+[change log](changelog.md#interface-navigation-and-api-bug-sweep--november-16-2026).
+
+- **Reproduced before the fix:**
+  - In the browser, before PR #161: renaming the sample project, opening Relief and
+    returning reset the name and rebuilt the sample.
+  - After Library → **Open in Flat part**, the trace error was above a page left
+    scrolled down.
+  - Typing `0` as the XY scale blanked the field and showed a requested size of
+    "0 × 0 × 4 mm".
+  - The folder dialog said "1 pictures".
+  - Through the API: a library ID of 2⁶³ returned 500, and readings of
+    `[200, 200, 200]` fitted a half-value of about 3 × 10¹⁶ mm with r² = 1.
+  - With `Host: attacker.example:8000`, `/api/library/export` returned the catalogue.
+  - After the rebase, the 320 px layout check in `workbench.spec.ts` failed. The
+    hidden " and help" text of PR #161's **Search commands** button sat past the
+    screen edge. `.sr-only` text is now pinned to its container's corner.
+- **New regression tests:**
+  - `tests/e2e/studio-tabs.spec.ts`: the name and model survive a trip to another
+    tab with no rebuild, and each tab has its own title. The workbench's scroll
+    position is restored, and Back returns to the relief studio as it was left.
+  - Host-name, identifier-range, 3MF-name, search-suffix and calibration cases in
+    `tests/test_backend.py`, `tests/test_three_mf.py`, `tests/test_library.py` and
+    `tests/test_relief.py`.
+- **Python, after the rebase:** `pytest` passed 1,596 tests with 3 skipped, in
+  9 min 2 s. Ruff passed.
+- **Frontend:** `npm run build` (typecheck and production bundle), Prettier and the
+  30 unit tests (`npm run test:unit`) passed.
+- **Browser:** before the rebase, the tab scenario failed once. It expected the
+  workbench back at exactly 420 px and got 408 px, because the panels settle by a
+  few pixels as they reappear. It now allows 40 px, and passed three runs in a row.
+- **Browser, after the rebase:** the full Chrome suite of 123 scenarios ran against
+  a dedicated server with an empty library and the Depth Anything and DINOv3 models
+  configured. The first run passed 122; the failure was the 320 px check above.
+  After that fix all 123 passed, in 9.7 minutes.
+  - Rebased again onto `c3d797b` (PR #164), all 126 scenarios passed in 10.0
+    minutes.
+  - On `1bdcc3b` (PR #165), which changed only the Knowledge and Science studios,
+    the 20 studio, keyboard and Knowledge scenarios plus the 320 px layout check
+    passed.
+- **Not verified:** dark mode, Windows and macOS, and installed slicers or Blender
+  launching from the page.
+
+## Documentation and mathematics audit — November 16, 2026
+
+Every guide, method page and validation record on `main` at `502b2f5` (PR #159) was
+read against the code and saved data. Each formula and worked number was derived
+again, the implementation was compared with it, and quoted study figures were
+recomputed from `studies/` and `docs/benchmarks/`. No formula in the method pages
+was wrong. The corrections are listed in the [change log](changelog.md#documentation-and-mathematics-audit--november-16-2026).
+
+- **Re-run and matched:** `make depth-benchmark` with the pinned model (every
+  figure in the relief guide's moon table); `scripts/vision_benchmark.py` with
+  ViT-B/16, held out and `--all` (every non-timing field of the saved records);
+  `scripts/photo_benchmark.py --example`; `scripts/corner_sweep.py --quick`; the
+  sheet-scale replay; the acquisition, cell-sensitivity and moment-photo saved-data
+  audits; and every relative link and anchor in the 141 Markdown files.
+- **Re-run and corrected:** the photo library's edge-blur table did not reproduce
+  from the committed renderer and reader (0.65 px measured at 0.5 px of blur, not
+  0.76–0.86); it is replaced with a stated command and seeds. A re-run that recorded
+  group membership showed that with all fourteen parts ViT-B/16 merges two pairs of
+  look-alike parts, not one. ViT-B/16 describes photos about twice as fast as
+  ViT-L/16, not three times. The affine study's saved-report audit exits 1 on later
+  main (1,017 of 1,018 checks; the failure is its source binding), which is now
+  documented with its matching revision.
+- **Code fixes:** the relief studio reduced photos above 1,400 px by resampling saved
+  sRGB values. A one-pixel black-and-white checkerboard then carried 21 % of the
+  light instead of 50 %, darkening fine detail in a lithophane. Photo-mode pictures
+  are now reduced in linear light; depth maps and AI-depth inputs keep resampling.
+  An elevation map's "use at most" exaggeration could round up to a value that was
+  itself refused (8× for 7.996×); it now rounds down. Both have new tests in
+  `tests/test_relief.py`. The photo library's *Clipped* label now says "at or near"
+  pure black or white, as it counts grey levels 0–5 and 250–255.
+- **Checks after the changes:** `tests/test_relief.py`, `test_depth.py`,
+  `test_library.py`, `test_vision.py` and `test_backend.py`: 211 passed, 3 skipped.
+  Before the changes the complete suite on `502b2f5` gave 1,532 passed and 3
+  skipped. Ruff and Prettier passed, and the production build passed. Reference
+  library: 180 Python and 58 Node tests, and browser checks over loopback HTTP (page
+  112, Photos 67, transfer 49, OpenSCAD 30, native plate and coupon).
+- **Not changed:** dated validation records keep their original figures where those
+  describe their own run. Small code observations that change no documented result
+  are left as they are: `min_segments` can be one short when the tolerance is below
+  about 10⁻⁸ of the radius, `cadkit meshcheck` passes a closed mesh with negative
+  volume (now documented), and the library's per-tile blur map assumes tiles span the
+  whole frame.
+
+## Photo library with optional DINOv3 features — November 16, 2026
+
+A third studio indexes folders of photos, measures edge blur, finds copies and, with the
+optional DINOv3 model, finds each photo's subject, groups shots of one subject and
+matches photos. Full method, tables, rejected approaches and limits are in the
+[photo library record](validation/photo-library.md).
+
+- **Local Python:** the complete suite, 1,525 passed and 2 skipped, with the vision
+  model installed. 49 tests are new, 28 for the library and 21 for the vision layer;
+  the last library test was added after that run and the two suites passed again.
+  They use a stand-in for the network, so they show integration behaviour, not model
+  quality; one runs the real model when it is installed.
+- **Browser:** all 92 runnable Chrome scenarios passed against a dedicated server in
+  7.1 minutes (1 skipped: it needs the AI depth model). Five are new. An earlier run
+  failed the existing 320 px edge check because of the fourth header tab; the header
+  was changed and the rerun passed.
+- **Build and lint:** production build and TypeScript, Ruff and Prettier passed.
+- **Rendered benchmark, parts held out from tuning (ViT-B/16):** subject found in
+  56 of 56 shots, mean box overlap 0.87; the nearest other shot was the same part for
+  all 56 (0.857 with the whole-picture vector); all seven parts grouped correctly; all
+  42 planted copies found. With all fourteen parts together, group precision 0.76
+  (two brackets share a group, and so do two gaskets). Best shot truly most detailed in 3 of 7
+  held-out groups (9 of 13 with all fourteen parts). These are drawings of parts, not photographs.
+- **Edge blur:** 0.5 to 4 px of rendered blur read 0.65 to 4.12 px (re-run at
+  `502b2f5` with stated seeds; the first figures, 0.76 to 4.13, did not reproduce).
+- **Throughput, one loaded workstation (16 cores, RTX 5080):** 12-megapixel JPEGs read
+  at 102 a second and described at 174 a second; 6,784 mixed real files indexed in
+  52.5 s with no failure. Only counts and times of the real files were examined.
+- **Not measured:** accuracy on photographs of real parts.
 ## Constrained shadow optimality — November 16, 2026
 
 The [shadow solver repair](validation/shadow-kkt.md) reproduces a one-way
@@ -171,7 +285,7 @@ The relief studio has a second sample: the true 16-bit height of the generated m
 - `tests/test_relief.py` (33 tests) passed. One new test regenerates both samples and checks them pixel for pixel against the committed files; the existing photo is reproduced unchanged.
 - The other new test builds the depth sample at 100 mm wide with Thickest 34.6 mm. Median heights over thin rings match a 30 mm sphere, z = √(R² − r²), within 0.6 mm (the measured error is under 0.1 mm at r = 0, 10, 20, 25 and 28 mm). The surrounding base stays flat.
 - The four relief browser scenarios passed, including one that loads the depth sample and checks the 31.6 mm overall thickness and the settings it applies. `make lint` passed.
-- The built dome's volume, 67,779 mm³, is within 0.2% of an ideal hemisphere plus base (67,926 mm³).
+- The built dome's volume, 67,779 mm³, is 0.22 % below an ideal hemisphere plus base (67,926 mm³); the craters remove about 146 mm³.
 
 Nothing was printed.
 
@@ -225,7 +339,7 @@ original counts and environment; they are not later retests.
 
 ## Live restoration: exact image, remaining geometry miss — November 14, 2026 UTC
 
-The [current documentation review](validation/documentation-codecell-result.md)
+The [restoration documentation review](validation/documentation-restoration-result.md)
 records research `e677039`, its 131-input freeze and the first fresh full
 24-case result: **11/12 matched passes, exit 1**. V1's first suite failed on
 a malformed optical-anchor fixture (1,138 passes, one failure, 33 subtests).
@@ -617,7 +731,7 @@ It changes guides relative to that integrated baseline, not runtime behavior.
 | Directional covariance rank guard | Draft PR #78, source `185d682`: [633 local Python tests](validation/directional-blur-rank.md), build and 76 focused checks | Actual sampled Gaussian-step rank counterexample; no new whole-photo, browser or physical-accuracy claim |
 | Recorded directional-blur checks | Branch `claude/directional-blur`, on the slot end-cap commit and `main` at `485da7e` (after #47): **627 Python tests**, **74 browser scenarios**, Ruff passed, as recorded [below](#a-blur-that-differs-by-direction--november-12-2026) | Local result; synthetic photos including the directional-spread qualification's kinds of case, and exact blurred holes; supersedes that record's "no production correction" |
 | Contact-shadow observability study | Branch `claude/contact-shadow-limits` on `main` at `70055dc`, documentation only, as recorded [below](#contact-shadows-beside-an-edge--november-13-2026) | Exactly rendered scenes; an unobservable kernel radius, a closer-fit study and a profile-shape fit, none adopted; capture guidance |
-| Recorded luma-rebuild checks | Branch `claude/jpeg-luma`, on `main` at `10ce436` (after #150): **1392 Python tests**, **83 browser scenarios**, Ruff passed, as recorded [below](#a-coloured-parts-edges-rebuilt-from-a-jpegs-luma--november-15-2026) | Local result; exactly blurred plates and rendered photos in four colours, with and without a shadow, at three blurs; grey and tinted parts unchanged; HEIC, WebP, AVIF and thick parts not rebuilt |
+| Recorded luma-rebuild checks | Branch `claude/jpeg-luma`, on `main` at `10ce436` (after #150): **1392 Python tests**, **83 browser scenarios**, Ruff passed, as recorded [below](#a-coloured-parts-edges-rebuilt-from-a-jpegs-luma--november-15-2026) | Local result; exactly blurred plates and rendered photos in four colours, with and without a shadow, at three blurs; grey and tinted parts unchanged; HEIC, WebP, AVIF and thick parts not rebuilt in that change (HEIC and WebP followed in #152 and #153) |
 | JPEG colour study | Branch `claude/jpeg-edge` on `main` at `5a222b0` (after #145), documentation only, as recorded [below](#jpegs-colour-at-half-resolution--november-14-2026) | Exactly blurred plates saved as PNG and JPEG, six colour pairs, two blurs, with and without noise and shadow; rendered photos JPEG against PNG; two corrections tried, neither adopted |
 | Recorded carried-blur checks | Branch `claude/perspective-blur`, on `main` at `ab2f74b` (after #144): **1393 Python tests**, **81 browser scenarios**, Ruff passed, as recorded [below](#the-photos-blur-carried-across-the-sheet--november-14-2026) | Local result; rendered photos saved as JPEG and as PNG, ring and direction widths, the documented tables, rectangles and seeds; JPEG photos under a directional blur read worse; carrying the blur into the shadow model not adopted |
 | Recorded measured-tail checks | Branch `claude/blur-shape`, on `main` at `7e0a1dd` (after #140): **1359 Python tests**, **79 browser scenarios**, Ruff passed, as recorded [below](#the-blurs-shape-in-the-steps-tail--november-14-2026) | Local result; exactly blurred plates under disks and a streak, rendered plates under four kernels, the documented tables, rectangles and noise seeds; JPEG photos read about 1–2 µm into the part |
@@ -677,7 +791,8 @@ Branch `claude/heic-luma`, on `main` at `1298bf2` (after #151). See [reference-s
 
 - **The matrix.** The green tilted photos encoded with matrix 1 (BT.709) read 20.8 and 23.5 µm rebuilt, 35.2 and 45.4 µm with JPEG's BT.601 luma, and 38.5 and 72.9 µm decoded.
 - **Lossy WebP.** `tracing._lossy_webp` reads the RIFF chunks: VP8 is lossy, always 4:2:0 with BT.601's luma; VP8L is lossless. On the exact plates at quality 90, three draws, decoded → rebuilt against PNG: green on a grey card −0.040 → −0.003 px (1.6 px) and −0.014 → +0.003 px (3.9 px); orange −0.017 → −0.003 px and −0.007 → +0.005 px; blue −0.006 → −0.001 px and −0.001 → −0.001 px.
-- **What is not covered.** One encoder: phones' HEIC encoders may filter colour differently. AVIF is not marked: Pillow does not report its chroma or matrix.
+- **AVIF, tried and not marked** (2026-11-16). Its chroma and matrix can be read from its item properties: av1C's subsampling flags and the nclx colr box. But on the exact plates, saved by Pillow's AVIF encoder at quality 90, 4:2:0, three draws, the rebuild overcorrected. Green on a grey card went −0.034 → +0.008 px at 1.6 px and −0.003 → +0.022 px at 3.9 px; orange −0.012 → +0.001 px and +0.002 → +0.007 px; blue −0.001 → +0.002 px and +0.007 → +0.006 px. AV1's decoded colour is not the full-resolution luma plus blurred colour the rebuild assumes. The cause was not traced, and AVIF stays unmarked.
+- **What is not covered.** One encoder: phones' HEIC encoders may filter colour differently.
 - **Tests.** `test_the_luma_follows_the_photos_colour_matrix`: the mapping, and an exact plate through a simulated BT.709 4:2:0 codec, within 0.004 px with BT.709's luma and over 0.01 px off with BT.601's. `test_the_heic_decoder_reports_how_its_colour_is_stored`: the fixtures read 4:2:0 and BT.601. `test_the_decoder_notes_a_jpeg_whose_colour_is_at_half_resolution`: lossy WebP, with and without alpha, against lossless.
 - **Checks run.** `pytest` with runtime warnings as errors: **1398 passed**, five skipped. Five Blender tests failed here as they do on `main`: the Blender snap could not start ("snap-confine is packaged without necessary permissions"). Ruff and Prettier passed. **83 browser scenarios** passed with the system Chrome, one skipped without the optional depth model.
 
@@ -778,6 +893,16 @@ Branch `claude/perspective-blur`, on `main` at `ab2f74b` (after #144; #143–#14
   - `test_the_photo_s_blur_is_carried_to_each_edge_by_the_sheet`: rings within 2.5 %, one width over 5 % off.
   - `test_a_slot_cap_takes_the_blur_carried_to_it`: within 0.001 px, against 0.024 px short.
 - **Checks run.** `pytest` with runtime warnings as errors: **1393 passed**, two skipped without the optional depth model. Ruff and Prettier passed. **81 browser scenarios** passed with the system Chrome, one skipped for the same reason.
+
+## Thick parts under a directional blur — November 14, 2026
+
+PRs #127, #129, #131, #133, #134, #136, #137 and #138 (branch `claude/brave-sagan-kqi4cf`) changed only parts traced with an entered thickness. The method and every figure are in [reference-sheet tracing](reference-sheet.md), Limits; this entry is an index to them. No test or browser-run counts were recorded for these PRs in this file.
+
+- **Before:** on `main` at `903f76e`, five of the six noise seeds 201–206 of the rendered 4 mm plate tilted 22° failed to trace under a 1 × 3 px blur: the corrected outline went out and back along the wall's vertical edge and crossed itself.
+- **After #127:** those points are dropped and seeds 7 and 201–206 trace, with and without the shadow. #131 fits each hole's circle clear of the points within 3 σ of a support switch, so all seven seeds score.
+- **After #133–#138:** paper read short of a narrow opening's far edge (#133, #134; kept to thick parts by #136), unresolved corners kept as traced between fitted edges (#137), and a two-edge profile model across narrow openings (#138). Across the seven seeds Ø6 reads 0.0021–0.013 mm off, Ø22 0.0010–0.019 mm, the slot 0.0033–0.020 mm, hole positions 0.019–0.026 mm and the outline 0.007–0.031 mm, all inside the test limits. Seed 202's Ø6 reads worse (0.0051 → 0.0106 mm).
+- **Shadow-free blur (#129):** thick parts now take the shadow-free blur; on the frontal photo whose camera height comes from the holes, the height reads 0.5 % low instead of 3.3 %.
+- **Not shown:** these are rendered photos from this repository's renderer; such parts remain partly fragile where support switches between the top and bottom edges.
 
 ## The blur's shape in the step's tail — November 14, 2026
 
@@ -1693,3 +1818,27 @@ This is a working single-user, constant-thickness profile workbench. It has no p
 ## Independent height decision
 
 The [engineering check](engineering-model.md) uses explicit user-entered bounds and a strict interval decision. [Audit and verification](validation/engineering-audit.md) records the scope, baseline finding, arithmetic oracle, recipe/state checks and browser evidence. This is synthetic software evidence; physical accuracy remains unqualified.
+
+## Mathematics and science audit — November 16, 2026
+
+The [current audit](science-audit.md) starts from PR #154's merged source and
+maps calibration, optics, constrained fitting, geometry, uncertainty and relief
+depth to their assumptions and evidence. Its [reproducible identity report](validation/evidence/science-audit-20261116/model-identities.json)
+checks twelve Gaussian quadratic-light cases: maximum analytic/quadrature
+difference `9.95e-14` light units, with maximum 128/256-order difference
+`1.88e-12`. These are mathematical subproblem checks, not photo accuracy.
+
+An independently integrated affine-light example retains an unresolved
+two-dimensional model discrepancy: edge level `100.5984134206` versus the
+normal-line routine's `99.9999478413`. The report does not label this outcome
+a model pass. Updated relief guidance also states the conditions on learned
+inverse depth and generalized bas-relief ambiguity. No two-dimensional optical
+correction, metric learned-depth recovery or physical qualification is delivered.
+
+Final local workbench verification: **1,479 Python tests passed**, 2 skipped,
+and 5 tests that launch installed Blender deselected; all **6 reference-sheet
+browser scenarios** passed against a dedicated rebuilt local app. Production
+build, Python lint, frontend formatting and the new-report formatting passed.
+The [commands, source bindings, exclusions and log hashes](validation/evidence/science-audit-20261116/verification.json)
+retain that scope. This is not a full reference-library, all-browser,
+hosted-CI, installed-runtime or physical qualification.

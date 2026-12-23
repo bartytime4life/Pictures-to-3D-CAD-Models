@@ -1,6 +1,7 @@
 """Same-origin local development API; no third-party reconstruction services."""
 
 import asyncio
+import ipaddress
 import json
 import logging
 import os
@@ -12,18 +13,25 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import blender as blender_bridge
 from . import depth as depth_model
+from . import library, vision
 from .assistant import AssistantError, AssistantRequest, assistant_status, chat
+from .build_info import runtime_identity
+from .creative import CreativeRequest, run_tool, tool_catalog
+from .documentation import router as documentation_router
 from .models import BuildRequest, Detail, Reference
 from .printing import load_printer_catalog
 from .relief import ReliefError, ReliefSettings, fit_half_value
+from .runtime_status import summarize_runtime
+from .shapes import ShapeBuildRequest
 from .slicers import PROGRAMS, SlicerError, launch, launch_request_allowed, program_status
 from .tracing import MAX_BYTES, TraceError, trace_image
 
@@ -57,6 +65,8 @@ DOWNLOADS = {
     "bambu": ("bambu-handoff.zip", "application/zip"),
     "prusa": ("prusa-handoff.zip", "application/zip"),
     "qidi": ("qidi-handoff.zip", "application/zip"),
+    "orca": ("orca-handoff.zip", "application/zip"),
+    "cura": ("cura-handoff.zip", "application/zip"),
     "project": ("project.json", "application/json"),
     "parts": ("parts.zip", "application/zip"),
     "heightmap": ("heightmap.png", "image/png"),
@@ -121,6 +131,7 @@ async def lifespan(app):
     app.state.slicer_lock = asyncio.Lock()
     app.state.slicer_last_launch = 0.0
     app.state.blender_last_launch = 0.0
+    app.state.library_search_lock = asyncio.Lock()
 
     async def expire_jobs():
         while True:
@@ -142,6 +153,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Pictures to CAD", version="0.1.0", lifespan=lifespan)
+app.include_router(documentation_router)
 
 
 class BodyTooLarge(HTTPException):
@@ -152,7 +164,7 @@ class BodyTooLarge(HTTPException):
 def body_limit(path):
     """(bytes allowed, refusal) for a request body. A photo upload may be larger than
     any other request; both allow 64 KiB for multipart framing and form fields."""
-    if path in ("/api/trace", "/api/relief"):
+    if path in ("/api/trace", "/api/relief", "/api/library/uploads", "/api/library/search"):
         return MAX_BYTES + 64 * 1024, "Upload exceeds the 32 MiB limit."
     return MAX_BODY + 64 * 1024, "Upload exceeds the 10 MiB limit."
 
@@ -195,6 +207,59 @@ class BodyLimitMiddleware:
 app.add_middleware(BodyLimitMiddleware)
 
 
+def library_host_allowed(host_header: str) -> bool:
+    """Whether a request addressed to ``host_header`` may reach the photo library.
+
+    The library serves the user's own photos and folder paths, so it must not answer a page
+    that reached this service through DNS rebinding: a site's name re-pointed at this
+    computer makes the browser treat this service as that site, sending its own name as
+    Host. Such a name is a public, dotted DNS name. IP addresses, single-label names
+    (``localhost``, this computer's name), ``*.localhost`` and ``*.local`` (LAN mDNS) pass;
+    any other name must be listed in PICAD_ALLOWED_HOSTS (comma-separated, or ``*``).
+    """
+    try:
+        name = urlsplit(f"//{host_header}").hostname or ""
+    except ValueError:
+        return False
+    if not name:
+        return False
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        pass
+    if "." not in name or name.endswith((".localhost", ".local")):
+        return True
+    listed = {
+        entry.strip().lower().rstrip(".")
+        for entry in os.environ.get("PICAD_ALLOWED_HOSTS", "").split(",")
+        if entry.strip()
+    }
+    return "*" in listed or name.rstrip(".") in listed
+
+
+class LibraryHostMiddleware:
+    """Refuse library requests addressed by an unrecognised host name (see above)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "")
+        if scope["type"] == "http" and (path == "/api/library" or path.startswith("/api/library/")):
+            host = dict(scope.get("headers", [])).get(b"host", b"").decode("latin-1")
+            if not library_host_allowed(host):
+                refusal = (
+                    "The photo library answers only this computer's own addresses. To use it at "
+                    "another host name, list that name in PICAD_ALLOWED_HOSTS."
+                )
+                return await JSONResponse({"detail": refusal}, 403)(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(LibraryHostMiddleware)
+
+
 @app.exception_handler(RequestValidationError)
 async def invalid_input(request, exc):
     messages = []
@@ -206,7 +271,21 @@ async def invalid_input(request, exc):
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "version": "0.1.0", "workflow": "measured-profile-extrusion"}
+    return JSONResponse(
+        {
+            "status": "ok",
+            "version": "0.1.0",
+            "workflow": "measured-profile-extrusion",
+            "identity": runtime_identity(),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/runtime")
+async def runtime_status():
+    summary = await asyncio.to_thread(summarize_runtime)
+    return JSONResponse(summary, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/printers")
@@ -221,6 +300,21 @@ async def local_assistant_status():
 
 @app.post("/api/assistant/chat")
 async def local_assistant_chat(request: AssistantRequest):
+    return await run_local_ai(chat, request)
+
+
+@app.get("/api/creative/tools")
+async def creative_tools():
+    return tool_catalog()
+
+
+@app.post("/api/creative/run")
+async def creative_run(request: CreativeRequest):
+    return await run_local_ai(run_tool, request)
+
+
+async def run_local_ai(operation, request):
+    """One bounded inference slot shared by the assistant and all creative tools."""
     lock = app.state.assistant_lock
     if lock.locked():
         raise HTTPException(429, "The local assistant is answering. Wait a moment and try again.")
@@ -228,7 +322,7 @@ async def local_assistant_chat(request: AssistantRequest):
         # Cancelling an HTTP request cannot stop a worker thread. Keep its slot
         # until the bounded local request finishes, so repeated cancellation
         # cannot accumulate inference jobs on the Ollama server.
-        worker = asyncio.create_task(asyncio.to_thread(chat, request))
+        worker = asyncio.create_task(asyncio.to_thread(operation, request))
         try:
             return await asyncio.shield(worker)
         except asyncio.CancelledError:
@@ -396,6 +490,23 @@ async def build(request: BuildRequest):
         )
 
 
+@app.post("/api/designer/build")
+async def build_shapes(request: ShapeBuildRequest):
+    lock = app.state.cad_lock
+    if lock.locked():
+        raise busy_building()
+    async with lock:
+        job_dir = reserve_job()
+
+        def prepare(directory):
+            (directory / "input.json").write_text(request.model_dump_json(), encoding="utf-8")
+
+        return await run_worker(
+            job_dir, "backend.shape_worker", prepare,
+            "The shapes could not form a solid. Check overlap, cutouts and dimensions.",
+        )
+
+
 @app.post("/api/relief")
 async def relief(
     file: Annotated[UploadFile, File()],
@@ -446,7 +557,9 @@ def relief_settings_error(exc):
 
 class CalibrationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    thickness_mm: list[float] = Field(min_length=3, max_length=32)
+    # A printed step is 0.2 to 40 mm thick (the relief's own range); a negative one
+    # produced a confident fit from impossible input.
+    thickness_mm: list[Annotated[float, Field(ge=0, le=100)]] = Field(min_length=3, max_length=32)
     readings: list[float] = Field(min_length=3, max_length=32)
     scale: Literal["srgb8", "linear"] = "srgb8"
 
@@ -612,6 +725,266 @@ async def clear_models():
                 shutil.rmtree(directory)
                 deleted += 1
         return {"deleted": deleted}
+
+
+# ------------------------------------------------------------------ photo library
+
+
+class LibraryFolderRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    path: str | None = Field(default=None, max_length=4096)
+
+
+class LibraryActionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# SQLite stores integers in 64 bits; a larger identifier or offset would raise
+# OverflowError in the driver (a 500) instead of a refusal.
+SQLITE_INT = Field(ge=-(2**63), le=2**63 - 1)
+RowId = Annotated[int, SQLITE_INT]
+
+
+def library_folders_allowed(request: Request, with_body=True):
+    """Whether this request may name folders on the host: only the workbench's own page on
+    this computer (the same gate as starting a slicer), unless PICAD_LIBRARY_FOLDERS=0."""
+    if os.environ.get("PICAD_LIBRARY_FOLDERS", "1") == "0":
+        return False
+    if not with_body:  # A status read: report whether the page could use folders at all.
+        host = request.client.host if request.client else None
+        return launch_request_allowed(host, str(request.url), str(request.base_url), "application/json")
+    return launch_request_allowed(
+        request.client.host if request.client else None,
+        str(request.url),
+        request.headers.get("origin"),
+        request.headers.get("content-type", ""),
+    )
+
+
+def library_same_origin(request: Request):
+    """Refuse a browser request that another site's page sent.
+
+    A multipart upload is a "simple" cross-site request: any web page could post files
+    into a library on this computer without the browser asking first. Browsers name the
+    sending page in ``Origin``; its host must be the one addressed. Clients that send no ``Origin``
+    (scripts, tests) are not browsers acting for another site and pass.
+    """
+    origin = request.headers.get("origin")
+    if not origin:
+        return
+    # Host and port as the browser addressed them. The scheme is left out: behind a
+    # TLS-terminating proxy this service sees http while the page's origin is https.
+    try:
+        sent = urlsplit(origin).netloc.lower()
+    except ValueError:
+        sent = ""
+    if not sent or sent != request.headers.get("host", "").lower():
+        raise HTTPException(403, "Use the photo library from the workbench's own page.")
+
+
+def library_refusal(exc):
+    if isinstance(exc, library.Busy):
+        return HTTPException(409, str(exc), headers={"Retry-After": "3"})
+    status = 404 if "not found" in str(exc).lower() else 422
+    return HTTPException(status, str(exc))
+
+
+async def library_call(function, *args, **kwargs):
+    try:
+        return await asyncio.to_thread(function, *args, **kwargs)
+    except library.LibraryError as exc:
+        raise library_refusal(exc) from None
+    except vision.VisionError as exc:
+        raise HTTPException(503, str(exc)) from None
+
+
+def library_idle():
+    if library.job.state().get("running"):
+        raise HTTPException(
+            409, "The library is crunching photos. Wait for it to finish or cancel it.", headers={"Retry-After": "3"}
+        )
+
+
+@app.get("/api/library")
+async def library_status(request: Request):
+    state = {
+        "summary": await library_call(library.summary),
+        "vision": await asyncio.to_thread(vision.status),
+        "job": library.job.state(),
+        "folders_allowed": library_folders_allowed(request, with_body=False),
+    }
+    return JSONResponse(state, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/library/browse")
+async def library_browse(request: Request, payload: LibraryFolderRequest):
+    if not library_folders_allowed(request):
+        raise HTTPException(403, "Choose folders from the workbench on this computer.")
+    return await library_call(library.browse, payload.path)
+
+
+@app.post("/api/library/folders", status_code=202)
+async def library_add_folder(request: Request, payload: LibraryFolderRequest):
+    if not library_folders_allowed(request):
+        raise HTTPException(403, "Add folders from the workbench on this computer.")
+    if not payload.path:
+        raise HTTPException(422, "Choose a folder.")
+    library_idle()
+    folder = await library_call(library.add_folder, payload.path)
+    await library_call(library.start_crunch)
+    return {"folder": folder, "job": library.job.state()}
+
+
+@app.delete("/api/library/folders/{folder_id}", status_code=202, dependencies=[Depends(library_same_origin)])
+async def library_remove_folder(folder_id: RowId):
+    library_idle()
+    await library_call(library.remove_folder, folder_id)
+    await library_call(library.start_reorganize)
+    return {"job": library.job.state()}
+
+
+@app.post("/api/library/uploads", dependencies=[Depends(library_same_origin)])
+async def library_upload(file: Annotated[UploadFile, File()]):
+    try:
+        data = await file.read(MAX_BYTES + 1)
+    finally:
+        await file.close()
+    return await library_call(library.add_upload, file.filename or "", data)
+
+
+@app.post("/api/library/crunch", status_code=202, dependencies=[Depends(library_same_origin)])
+async def library_crunch(payload: LibraryActionRequest):
+    await library_call(library.start_crunch)
+    return {"job": library.job.state()}
+
+
+@app.post("/api/library/cancel", dependencies=[Depends(library_same_origin)])
+async def library_cancel(payload: LibraryActionRequest):
+    library.job.cancel()
+    return {"job": library.job.state()}
+
+
+@app.get("/api/library/photos")
+async def library_photos(
+    view: str = "all",
+    sort: str = "added",
+    q: Annotated[str, Field(max_length=200)] = "",
+    offset: Annotated[int, Field(ge=0, le=2**63 - 1)] = 0,
+    limit: Annotated[int, Field(ge=1, le=500)] = 200,
+    group: Annotated[int | None, SQLITE_INT] = None,
+    dup: Annotated[int | None, SQLITE_INT] = None,
+):
+    result = await library_call(library.list_photos, view, sort, q, offset, limit, group, dup)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/library/groups")
+async def library_groups(
+    offset: Annotated[int, Field(ge=0, le=2**63 - 1)] = 0, limit: Annotated[int, Field(ge=1, le=200)] = 60
+):
+    result = await library_call(library.list_groups, offset, limit)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/library/export")
+async def library_export(format: Literal["csv", "json"] = "csv"):
+    if format == "json":
+        body, media, name = await library_call(library.export_json), "application/json", "photo-library.json"
+    else:
+        body, media, name = await library_call(library.export_csv), "text/csv; charset=utf-8", "photo-library.csv"
+    return Response(
+        body,
+        media_type=media,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.get("/api/library/photos/{photo_id}")
+async def library_photo(photo_id: RowId):
+    result = await library_call(library.get_photo, photo_id)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/library/photos/{photo_id}/preview")
+async def library_preview(photo_id: RowId):
+    path = library.preview_path(photo_id)
+    if photo_id < 0 or not path.is_file():
+        raise HTTPException(404, "Preview not found.")
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/api/library/photos/{photo_id}/original")
+async def library_original(photo_id: RowId):
+    path, name = await library_call(library.original_file, photo_id)
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        filename=name,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/api/library/photos/{photo_id}/similar")
+async def library_similar(photo_id: RowId, limit: Annotated[int, Field(ge=1, le=200)] = 60):
+    result = await library_call(library.similar, photo_id, limit)
+    return JSONResponse(result, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/library/search", dependencies=[Depends(library_same_origin)])
+async def library_search(file: Annotated[UploadFile, File()]):
+    lock = app.state.library_search_lock
+    if lock.locked():
+        await file.close()
+        raise HTTPException(
+            429, "Another picture search is running. Wait a moment and try again.", headers={"Retry-After": "3"}
+        )
+    async with lock:
+        try:
+            data = await file.read(MAX_BYTES + 1)
+        finally:
+            await file.close()
+        # A cancelled request cannot stop the model call; keep the slot until it ends.
+        # The search names its temporary copy after the upload's suffix. Pass only a known
+        # image suffix: a long or odd one made that file name unusable (a 500).
+        suffix = Path(file.filename or "").suffix.lower()
+        name = f"query{suffix}" if suffix in library.SUFFIXES else ""
+        worker = asyncio.create_task(library_call(library.search_by_picture, name, data))
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            while not worker.done():
+                try:
+                    await asyncio.shield(worker)
+                except asyncio.CancelledError:
+                    continue
+                except HTTPException:
+                    break
+            if not worker.cancelled():
+                worker.exception()
+            raise
+
+
+@app.delete("/api/library/photos/{photo_id}", status_code=202, dependencies=[Depends(library_same_origin)])
+async def library_remove_photo(photo_id: RowId):
+    library_idle()
+    await library_call(library.remove_photo, photo_id)
+    await library_call(library.start_reorganize)
+    return {"job": library.job.state()}
+
+
+@app.delete("/api/library", dependencies=[Depends(library_same_origin)])
+async def library_clear():
+    library_idle()
+    await library_call(library.clear)
+    return {"cleared": True}
 
 
 @app.get("/reference-library")

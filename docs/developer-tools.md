@@ -105,6 +105,8 @@ experiment and needs its own source binding and comparison criteria.
 | Corner sweep | `.venv/bin/python scripts/corner_sweep.py --help` | Synthetic fitting cases, optional `--quick`, `--backend PATH` and `--json FILE`; not a real-camera test |
 | Native FreeCAD import check | `make freecad` | Requires `FREECADCMD`; builds synthetic fixtures and launches FreeCAD. `freecad_check.py` and its `freecad_import.py` helper have no argparse help mode |
 | Printer-data import | `.venv/bin/python scripts/import_printers.py --help` | Reads the supplied pinned-source checkout and writes catalog JSON; [procedure](printer-catalog.md) |
+| Vision model for the photo library | `./scripts/vision-model.sh install [--weights FOLDER]`, `status`, `remove` (`make vision-model WEIGHTS=FOLDER`) | Builds `.local/vision-env` with PyTorch and the DINOv3 code at a pinned commit, and links weight files you obtained from Meta after a SHA-256 check. Downloads packages, never weights; `remove` deletes the environment and links only |
+| Photo-library vision benchmark | `make vision-benchmark`, or `.venv/bin/python scripts/vision_benchmark.py [--calibrate] [--all] [--json FILE]` | Renders parts with known identity and outline into a temporary folder, indexes them with the installed model in a temporary library, and prints subject, matching, group, copy and best-shot scores; rendered drawings only, see the [record](validation/photo-library.md) |
 | AI depth benchmark | `make depth-benchmark`, or `.venv/bin/python scripts/depth_benchmark.py --json` for raw numbers | Scores Photo-mode brightness and, when installed, the optional depth model against the moon sample's true heights; one synthetic scene, see [relief guide](relief.md#measured-on-the-moon-sample) |
 | Local-model comparison | `.venv/bin/python scripts/benchmark_ollama.py --help` | Actual execution calls already installed Ollama models and writes JSON plus a Markdown summary; [limits](ollama-models.md) |
 | Optional runtime helper | `./scripts/ollama.sh` | Prints usage. Its explicit actions are `install`, `serve`, `pull`, `list`, `ps` and `rm`; benchmarking uses the separate Python script above; [setup](ollama.md) |
@@ -112,9 +114,9 @@ experiment and needs its own source binding and comparison criteria.
 ## Historical source checks in saved-data audits
 
 A saved-only audit can still require the source files in its checkout to match
-the original report. The normal-derivative and residual-information auditors
-compare every recorded source hash with the current repository files. Current
-main differs from both recorded closures, so those checks report a source
+the original report. The normal-derivative, residual-information and affine-batch
+auditors compare every recorded source hash with the current repository files.
+Current main differs from all three recorded closures, so those checks report a source
 mismatch here even though they run no model or optimizer.
 
 Use the exact recorded source and hashes when reproducing a source-binding audit.
@@ -124,8 +126,11 @@ The matching recorded revisions are:
 | --- | --- |
 | Normal derivative, 33 recorded source pins | [`d40502fed3de93989c73d4c8cf614f6f6b6d7e45`](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/commit/d40502fed3de93989c73d4c8cf614f6f6b6d7e45) |
 | Residual information, 38 recorded source pins | [`1f51bae35eb862dca4a259016cc31bf1504207f9`](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/commit/1f51bae35eb862dca4a259016cc31bf1504207f9) |
+| Affine batch, 24 recorded source pins (`binding/current_files`) | [`f7d116e74b028beffe2dee797518767d0e5b7222`](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/commit/f7d116e74b028beffe2dee797518767d0e5b7222) |
 
-Both revisions contain their public auditors. These two fixture archives do not
+All three revisions contain their public auditors. On main at `502b2f5` the affine
+auditor passes 1,017 of its 1,018 checks; the one failure is that source binding.
+The normal-derivative and residual-information fixture archives do not
 include complete source ZIPs, so recover the matching source separately and then
 follow its recorded README with fresh destinations. The table is verified by
 comparing recorded pins with Git blobs; no audit or numerical replay is rerun.

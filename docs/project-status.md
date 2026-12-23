@@ -1,15 +1,31 @@
 # Source scope and verification status
 
-## Science audit continuation — November 16, 2026
+## Main after the project library merge
 
-The [mathematics and science audit](science-audit.md) starts from merged PR #154
-at `40cfbe4`. The preceding constrained-shadow change repairs reversible active
-sets and numerical optimality checks; its [paired record](validation/shadow-kkt.md)
-also preserves the prior-selection regression. The audit's Gaussian identities
-and two-dimensional lighting counterexample are separate numerical experiments.
-The latter remains unresolved; no general two-dimensional light integration or
-physical accuracy qualification is added. Earlier snapshots below remain pinned
-historical records.
+The user guides cover main at `6ec6ce0d1bc8219ca89780b429923a4dee5ddb97`. This revision includes the following additions to the Precision Studio baseline.
+
+| Capability | What is available | Source and verification |
+| --- | --- | --- |
+| Flat-part Project library | Editable snapshots, browser-local metadata and dated print attempts | [Workflow](workflows.md#save-snapshots-and-record-prints), [PR #172](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/172) |
+| Image inspection | Browser-local region readings, aligned A/B comparison and original-file handoff | [Guide](image-inspection.md), [verification](validation/image-inspection.md) |
+| Photo library organization | Exact top-k search with bounded score blocks and rollback on cancelled regrouping | [Design and benchmark](bounded-photo-search.md) |
+| Shape designer and Creative tools | Constructive planar CAD and optional local text generation | [Shape designer](shape-designer.md), [Creative tools](creative-tools.md), [verification](validation/creative-workspaces.md) |
+
+For a particular checkout, verify its revision before using recorded results. The [validation overview](validation.md) links the test evidence, and the [workbench workflow](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/actions/workflows/ci.yml) shows hosted CI by commit.
+
+## Precision Studio integration — November 17, 2026 UTC
+
+Main at `c3d797b89eacf453c276c91ef4d457c1fe4f20cc` includes the
+interface, Knowledge, Science, background cutout and slicer-planning changes from
+[PR #161](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/161),
+plus the documentation brought onto main by
+[PR #163](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/163).
+It also includes the export-recovery and phone-label fixes from
+[PR #164](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/pull/164).
+The separate keyboard follow-up is described in the
+[verification record](validation/studio-followup.md), with its tested revision.
+Older snapshots below retain their original source and CI states. Source merge,
+hosted CI, installed runtime and physical print acceptance remain separate.
 
 ## Calibration quality update — November 16, 2026
 
@@ -251,7 +267,7 @@ probe aggregates. [First report and interpretation](validation/finite-acquisitio
 
 Saved-only mathematical, accounting/provenance and record audits pass, retaining
 two earlier mathematical-auditor schema failures. A separate saved-data check
-finds ten distinct parameter tuples sharing the complete source code pattern;
+finds ten distinct seven-coordinate parameter tuples (eight distinct geometries) sharing the complete source code pattern;
 their observed extent is not an uncertainty enclosure. Source, raw evidence,
 first failures and older outcomes remain unchanged. Research runtime/tests,
 full candidate arrays and complete ZIPs remain outside this documentation
@@ -275,6 +291,13 @@ measurements, optional design-intent fitting and entered-thickness correction
 under the [documented model](reference-sheet.md). The optional Ollama assistant
 receives text context and proposes explicit settings changes; it receives no
 photograph or CAD geometry.
+
+The same server also hosts the [relief and lithophane studio](relief.md)
+(`/#relief`: tone, Beer–Lambert, depth-map, elevation-map and optional AI-depth
+height fields, flat or spherical) and the [photo library](photo-library.md)
+(`/#library`: folder indexing, edge blur and copies, plus optional DINOv3
+grouping and search). Slicer handoffs cover Bambu Studio, PrusaSlicer and QIDI
+Studio ([slicers](slicers.md)). None of these changes the flat-part tracing above.
 
 Current main also fits a nonnegative soft-shadow kernel from paper around the
 part and uses a normalized excess-error diagnostic before applying its modelled
@@ -531,3 +554,14 @@ The [preceding PR #93 documentation review](validation/documentation-pr93-state.
 [earlier status snapshot](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/blob/1f51bae35eb862dca4a259016cc31bf1504207f9/docs/project-status.md)
 preserve their original branch and CI states. Local checks, hosted CI, branch
 inclusion, installation, deployment and physical acceptance remain distinct.
+
+## Science audit continuation — November 16, 2026
+
+The [mathematics and science audit](science-audit.md) starts from merged PR #154
+at `40cfbe4`. The preceding constrained-shadow change repairs reversible active
+sets and numerical optimality checks; its [paired record](validation/shadow-kkt.md)
+also preserves the prior-selection regression. The audit's Gaussian identities
+and two-dimensional lighting counterexample are separate numerical experiments.
+The latter remains unresolved; no general two-dimensional light integration or
+physical accuracy qualification is added. Earlier snapshots below remain pinned
+historical records.

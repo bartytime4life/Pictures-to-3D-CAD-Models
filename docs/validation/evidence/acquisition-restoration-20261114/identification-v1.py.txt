@@ -1,7 +1,7 @@
 """Saved-data identification evidence only: no model/optimizer/point generation."""
 from pathlib import Path
 import ast,collections,datetime,hashlib,json,math,struct,zipfile
-ROOT=Path('/home/bartytime/.codex/worktrees/acquisition-recovery/3D & CAD')
+ROOT=Path('/workspace/acquisition-recovery')
 RUN=ROOT/'.local/verification/finite-acquisition-recovery-restoration-controls-v2-first'
 REPORT_SHA='4eadc2057ded427a4727cb2e14cae0aac153907fd511252423529dcd612fc982'
 OUT=ROOT/'.local/verification/restoration-v2-identification-saved-v1.json'

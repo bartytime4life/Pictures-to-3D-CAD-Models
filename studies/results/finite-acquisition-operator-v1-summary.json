@@ -38,30 +38,30 @@
     },
     {
       "decoded_bytes": 4114,
-      "decoded_sha256": "92944af7af4667be895cfed235b601bee34f174a881323e44e948acdc59ab0a5",
+      "decoded_sha256": "d6e8bf4a57f4871036286c153ee5b25bd0b70149bb64b1a75da9e89c95c9f04f",
       "encoding": "identity",
       "kind": "retained_first_failure",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/manifest.json",
-      "sha256": "92944af7af4667be895cfed235b601bee34f174a881323e44e948acdc59ab0a5",
+      "sha256": "d6e8bf4a57f4871036286c153ee5b25bd0b70149bb64b1a75da9e89c95c9f04f",
       "stored_bytes": 4114
     },
     {
-      "decoded_bytes": 78539,
-      "decoded_sha256": "24932b67cebc003b7d79ec9e9e04b83ed96463c31c0015ea20752bf274ddef07",
+      "decoded_bytes": 78517,
+      "decoded_sha256": "2ba49c7a4de6be181658f2c5f87ba2d2ee60d2314378156e63bb729088f69fd8",
       "encoding": "gzip",
       "kind": "retained_first_failure",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/preflight.json.gz",
-      "sha256": "9d4f07b74d70a7d16e16700d6d3f8e69d6e58772dea40caf83ec8cf7fa31a06d",
-      "stored_bytes": 28912
+      "sha256": "9822a513cb9ebcc126a00abbcd65926705a32c80d13f13b4fc976b6e1268e034",
+      "stored_bytes": 28892
     },
     {
-      "decoded_bytes": 492192,
-      "decoded_sha256": "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0",
+      "decoded_bytes": 490080,
+      "decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
       "encoding": "gzip",
       "kind": "retained_first_failure",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/report.json.gz",
-      "sha256": "7901593e03d6e46175721ee0299b7df760a7c24a3994a9bbcaddf761ffa70e9d",
-      "stored_bytes": 21587
+      "sha256": "424c8c8d56ce8530746a01b67ebace70975345082f9319290398d625c4c3567f",
+      "stored_bytes": 21452
     },
     {
       "decoded_bytes": 2685,
@@ -118,22 +118,22 @@
       "stored_bytes": 20
     },
     {
-      "decoded_bytes": 1160,
-      "decoded_sha256": "8c4c8f1c6690f088df3f7b2df97063061811eea50acf145f69cb8bebcdd7acb4",
+      "decoded_bytes": 1138,
+      "decoded_sha256": "7fdf749529fd51b4b2c8155deea075386700e088860ec6f2e621672c2d11d26a",
       "encoding": "gzip",
       "kind": "retained_first_failure",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stdout.txt.gz",
-      "sha256": "1804584499b5dba96ade7c80fa63e1362fe9d9da6cfa88acae6e25fa4205ce05",
-      "stored_bytes": 283
+      "sha256": "0a889b855c87509747b0ab3edcdec6ed85b4e8b1175984f5dfd1e2e32e2ab96e",
+      "stored_bytes": 267
     },
     {
-      "decoded_bytes": 156534,
-      "decoded_sha256": "c65a1f7b9d599aec05332598f34d146129138bb88f25f7466ccb0824a53fd708",
+      "decoded_bytes": 156512,
+      "decoded_sha256": "517f5c31649bbf1eadc4489ec4ab434f2bd0e68bba146e04d5f2e734f9dbf014",
       "encoding": "gzip",
       "kind": "retained_first_failure",
       "path": "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/terminal.json.gz",
-      "sha256": "45917eaa54ddb0bec50f21ecf26711fc772701d03702ad17bddd74b88fb23400",
-      "stored_bytes": 57163
+      "sha256": "91b104c2cbec8892c25985ecd9572e7ad5e2a8b332bd58bbae497410a4dfc786",
+      "stored_bytes": 57143
     },
     {
       "decoded_bytes": 15439,
@@ -946,13 +946,13 @@
       "stored_bytes": 192
     },
     {
-      "decoded_bytes": 559883,
-      "decoded_sha256": "1bad130ec886b7dc2797425d3d755e42e0047941191101e285d422951f999baa",
+      "decoded_bytes": 557891,
+      "decoded_sha256": "fb2bc00ff12c796faf62cd9401487b091a9a85dc2e675734aee145c161a6eba0",
       "encoding": "identity",
       "kind": "recorded_source_snapshot",
       "path": "studies/fixtures/finite-acquisition-operator-v1/recorded-source.zip",
-      "sha256": "1bad130ec886b7dc2797425d3d755e42e0047941191101e285d422951f999baa",
-      "stored_bytes": 559883
+      "sha256": "fb2bc00ff12c796faf62cd9401487b091a9a85dc2e675734aee145c161a6eba0",
+      "stored_bytes": 557891
     },
     {
       "decoded_bytes": 110887,
@@ -1054,13 +1054,13 @@
       "stored_bytes": 1511
     },
     {
-      "decoded_bytes": 81021,
-      "decoded_sha256": "c2c1901b3ceb69bb6074efd9de408029683ae083365e8bd547e7a9c9b90336ac",
+      "decoded_bytes": 80999,
+      "decoded_sha256": "9a3f63e62f724228cee1ab49e6881b51f5847484c91b519f5e23244f41ededd8",
       "encoding": "gzip",
       "kind": "saved_review_evidence",
       "path": "studies/fixtures/finite-acquisition-operator-v1/review/preflight.json.gz",
-      "sha256": "578bb07dc3b65562a8dd73a6be704db1a97729c3ed81b9664f73ea0cd25a4683",
-      "stored_bytes": 29640
+      "sha256": "f9175276c1e40992715ca84af60bbe4a99051e894e9f57951f2cdff05a320d89",
+      "stored_bytes": 29619
     },
     {
       "decoded_bytes": 1712,
@@ -1081,22 +1081,22 @@
       "stored_bytes": 20
     },
     {
-      "decoded_bytes": 1402,
-      "decoded_sha256": "49e38d8608fdd3031f5123c0eb8cee2b6260f1676edb5502fdaaf10691e77d84",
+      "decoded_bytes": 1380,
+      "decoded_sha256": "7f205e26d49b598b9eb390408c5bae884dbe66e92e9f9d82bb9e144caceca3a8",
       "encoding": "gzip",
       "kind": "saved_review_evidence",
       "path": "studies/fixtures/finite-acquisition-operator-v1/review/stdout.txt.gz",
-      "sha256": "49a8589a190b9f9922b54755bdade2f23013e7bc6d1b664f4cf1b2a8a4acaa5c",
-      "stored_bytes": 383
+      "sha256": "be07b093c8c90a37c2ef0b59ccbe2e9fd1917da87404909a245a68db5508497e",
+      "stored_bytes": 368
     },
     {
-      "decoded_bytes": 161332,
-      "decoded_sha256": "39eca855ba4e8a373a9b21737415acca8fc83fd20beb3fab216602bc839b40f4",
+      "decoded_bytes": 161310,
+      "decoded_sha256": "f820550421fe3efc04cb781ef6b3a7cd6a154058e6d79602b0797b8eeb3f3cc6",
       "encoding": "gzip",
       "kind": "saved_review_evidence",
       "path": "studies/fixtures/finite-acquisition-operator-v1/review/terminal.json.gz",
-      "sha256": "99a50cf43767d30c89ea2d920539b44113784b824a84d1b067952ac9757445eb",
-      "stored_bytes": 58539
+      "sha256": "28f36709067e85e63d23fece2037a86fd1a79959f22e76a4ba2fa3a246f50990",
+      "stored_bytes": 58518
     },
     {
       "decoded_bytes": 121160,
@@ -1117,32 +1117,32 @@
       "stored_bytes": 6497
     },
     {
-      "decoded_bytes": 14326874,
-      "decoded_sha256": "90a7d6db7f9555c3f06c22b269897e72b50a4f9453eb5f1952acc3e5b9631f6b",
+      "decoded_bytes": 14326852,
+      "decoded_sha256": "d2bf279dedc0f5fcd5f97995b63e4666dfae1a386ee1d0b790ccd14ae4219535",
       "encoding": "gzip",
       "kind": "derived_native_scalar_report",
       "path": "studies/results/finite-acquisition-operator-v1-normalized.json.gz",
-      "sha256": "bcb9108d7ad3e910ffd25fe87cf9d25d05d9ccab11d816ecc0154a5c5400a180",
-      "stored_bytes": 2646371
+      "sha256": "c3b93a18aa81a4126c0fd465fab1d4eae39348671b18ea0bbc19a6fcb656a36c",
+      "stored_bytes": 2646365
     },
     {
-      "decoded_bytes": 14242714,
-      "decoded_sha256": "15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078",
+      "decoded_bytes": 14242692,
+      "decoded_sha256": "42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2",
       "encoding": "gzip",
       "kind": "complete_original_continuation_report",
       "path": "studies/results/finite-acquisition-operator-v1-raw.json.gz",
       "run_relative_path": "report.json",
-      "sha256": "f84553e230e1d0515a47903cc9a302fbdeac3d008e18d79c155a8a421ef5056b",
-      "stored_bytes": 2649699
+      "sha256": "e99bf05de9166d28b92e73ef3fadc288f7c3420d4a791f52d49b2ec8d5b5f855",
+      "stored_bytes": 2649676
     },
     {
-      "decoded_bytes": 18920,
-      "decoded_sha256": "5bc8cf2280410d06093a0fe173aee6f356240189e3eae6341ba3cf2324f1f096",
+      "decoded_bytes": 21005,
+      "decoded_sha256": "c74d57a3ec38f66bef38aed048d4f542793ddd3694f0731cb4554791ff5a418f",
       "encoding": "identity",
       "kind": "source_or_plan",
       "path": "studies/verification/finite-acquisition-artifact-audit-v1.py",
-      "sha256": "5bc8cf2280410d06093a0fe173aee6f356240189e3eae6341ba3cf2324f1f096",
-      "stored_bytes": 18920
+      "sha256": "c74d57a3ec38f66bef38aed048d4f542793ddd3694f0731cb4554791ff5a418f",
+      "stored_bytes": 21005
     },
     {
       "decoded_bytes": 17817,
@@ -1155,11 +1155,11 @@
     },
     {
       "decoded_bytes": 5561,
-      "decoded_sha256": "df22a817fbd48f0bd825891d703ee3caaa1a8496757824ac7a1a9c34d5106858",
+      "decoded_sha256": "a373b458565711610467b3c6a9eb79147708caf0070d8bc36bce3c67577dbb66",
       "encoding": "identity",
       "kind": "source_or_plan",
       "path": "studies/verification/finite-acquisition-normalize-v1.py",
-      "sha256": "df22a817fbd48f0bd825891d703ee3caaa1a8496757824ac7a1a9c34d5106858",
+      "sha256": "a373b458565711610467b3c6a9eb79147708caf0070d8bc36bce3c67577dbb66",
       "stored_bytes": 5561
     },
     {
@@ -1243,8 +1243,8 @@
         "numerical_unknown": 0
       }
     },
-    "decoded_report_bytes": 14242714,
-    "decoded_report_sha256": "15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078",
+    "decoded_report_bytes": 14242692,
+    "decoded_report_sha256": "42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2",
     "execution_declared_protocol_passed": true,
     "exit_code": 0,
     "forward_work_by_execution": {
@@ -1274,7 +1274,7 @@
   },
   "first_failed_attempt": {
     "captured_scenes": 0,
-    "decoded_report_sha256": "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0",
+    "decoded_report_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e",
     "exit_code": 1,
     "source_commit": "4e111997d0495f695f9d6adbcf2741dea73c44b9",
     "unknown_adequacy_cells": 128,
@@ -1289,14 +1289,14 @@
   ],
   "normalization": {
     "changed_fields": 320,
-    "decoded_report_sha256": "90a7d6db7f9555c3f06c22b269897e72b50a4f9453eb5f1952acc3e5b9631f6b",
+    "decoded_report_sha256": "d2bf279dedc0f5fcd5f97995b63e4666dfae1a386ee1d0b790ccd14ae4219535",
     "drops_rows_or_predictions": false,
     "new_scientific_calls": 0,
     "scientific_qualification_assigned": false
   },
   "recorded_source_snapshot": {
     "path": "studies/fixtures/finite-acquisition-operator-v1/recorded-source.zip",
-    "scope": "Exact recorded runtime/input source bytes, read as data by the portable auditor. No Git metadata or private media.",
+    "scope": "Recorded runtime and inputs with workstation paths removed. See studies/path-redactions.json.",
     "source_commit": "0714aadf04f6af2130bfe5af70d9dafbbe4677a7",
     "source_files": 87
   },

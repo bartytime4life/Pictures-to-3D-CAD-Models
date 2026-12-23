@@ -103,8 +103,8 @@ Build/type check and final lint pass. The companion-library documentation run pa
 | Optimizer convergence controls | `b01c5b6d24479de8f62c98fc3b845afaf35cf66b65fefefa78a8718c589e6b72` |
 | Reused canonical join plan | `d8b1a72b2707a57db6ab922f465b7724fdd0de3fe74cbdf09593480a05fd48fe` |
 | Canonical join oracle result | `007bab73d1bb81c057779b526abadc980bf48104457c237134db9476b9eec442` |
-| Six-case PR #84 baseline | `05617f75f0850a162ed2ee2c5326c52296487ac39b47ffec31e5ea6fb5b08084` |
-| Six-case current fit result | `35fb321a13b503bfc30a12af67c4ad692d557cbf22644ef996bc9b29a4412646` |
+| Six-case PR #84 baseline | `8c9aee83b3aeb6b8cfecafc8b28a7b0b0a67e26a65da3ba4e7e0bd28f23c43b0` |
+| Six-case current fit result | `3ad8ae8da99bd46b0bde57974547a01185704133964abe46c036c35dc7cb90e6` |
 | Directional comparison runner | `5e58882b8b2dce02efad662a83241ad9f88e80d2e726b44a48ef8817f4b4d6b2` |
 | Frozen study-only flux kernel | `e6c8962a896ab60f4e0e335f1d17ed5694c85597dc7fff58565b3e770d4d7b00` |
 | Complete directional comparison | `5234b84e7030b522fee3664115d1baaefd487ad716b1d506bbf056b794283f44` |
