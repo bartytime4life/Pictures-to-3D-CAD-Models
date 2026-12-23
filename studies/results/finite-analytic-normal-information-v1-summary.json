@@ -11,24 +11,46 @@
   "decoded_canonical_bytes": 270836922,
   "artifacts": [
     {
-      "path": "studies/results/finite-analytic-normal-information-v1.json.gz",
+      "path": "studies/results/finite-analytic-normal-information-v1.part-01.json.gz",
       "encoding": "gzip",
-      "bytes": 28083684,
-      "sha256": "7ad761e4cb2d86faa29ebad7f8a0696699ea1d37fb435e037a4ce14aa8c07324",
-      "decoded_bytes": 270836922,
-      "decoded_sha256": "11607377de1a98446c07e53be67c01cf669fd99dca6f1ea0abf8284a1a47d387",
+      "bytes": 9346719,
+      "sha256": "3c4f4bb40b1972541b2de697719ca735fafd903dd7548439db45d30487616a2a",
+      "decoded_bytes": 90279006,
+      "decoded_sha256": "43bd4c0945fac29740cef8deca95ce7beec14ba000167270b56612c32fa06760",
       "gzip_mtime": 0,
       "gzip_filename": "",
-      "kind": "complete_original_canonical_report"
+      "kind": "canonical report segment"
+    },
+    {
+      "path": "studies/results/finite-analytic-normal-information-v1.part-02.json.gz",
+      "encoding": "gzip",
+      "bytes": 9806194,
+      "sha256": "f047751dbbb3321b99f00e812981e051e78c093aadf77bf8d96bf789bc82335f",
+      "decoded_bytes": 90278988,
+      "decoded_sha256": "69378e8280a169471d2ebf737fca0e109d3a816340136f6ca8f3ca8bcad14526",
+      "gzip_mtime": 0,
+      "gzip_filename": "",
+      "kind": "canonical report segment"
+    },
+    {
+      "path": "studies/results/finite-analytic-normal-information-v1.part-03.json.gz",
+      "encoding": "gzip",
+      "bytes": 10050186,
+      "sha256": "7c37848928848392bc1e35a201cea532d779815183863cdc5a8181512a98fd73",
+      "decoded_bytes": 90278928,
+      "decoded_sha256": "18e5d1252bc384f518bcf06565dfd0a9c4d7dfbc32352d41cbd53fbe2cbd7b61",
+      "gzip_mtime": 0,
+      "gzip_filename": "",
+      "kind": "canonical report segment"
     },
     {
       "path": "studies/fixtures/finite-analytic-normal-information-v1/canonical-terminal.json.gz",
       "kind": "first_canonical_terminal",
       "encoding": "gzip",
       "bytes": 58838,
-      "sha256": "fc9b4e333b065713177310e5c17c4232c9f4e4231e9cb208702b881740c921f0",
-      "decoded_bytes": 195121,
-      "decoded_sha256": "a99dac9db7870973778d93a3c03dcce3522ecc4ed8d8090d34f755747a05eaac",
+      "sha256": "1c7d2c2048e768803625ca5ae388efb7b9579ed0a1d7292edf17a9740bf30621",
+      "decoded_bytes": 195112,
+      "decoded_sha256": "1ffd0713cda55d4ef332ab1d3b16dd23bf1b61fa480f9feb7e6e4e58bcf73292",
       "original_provenance_path": ".local/verification/analytic-normal-information-v1-canonical.terminal.json"
     },
     {
@@ -36,19 +58,19 @@
       "kind": "canonical_before_source_freeze",
       "encoding": "gzip",
       "bytes": 29523,
-      "sha256": "9b52e45ae45440ee3e7cc7bf50141b1d827d6d30049c2eb0b333b160456cb6fe",
-      "decoded_bytes": 97380,
-      "decoded_sha256": "b4cc4d53c1588e57145cb1441a236100402af3c48ef4302bce1553ca52660cf4",
+      "sha256": "5ed8b2053ad735797522c6da797d0c8e89f5e38656bfbba8ba4520f5a9150519",
+      "decoded_bytes": 97371,
+      "decoded_sha256": "cd6224db423abff8b60d2a40550627588cc4da12f60dec2bbdafd4f179e3834c",
       "original_provenance_path": ".local/verification/analytic-normal-canonical-preflight-v1.json"
     },
     {
       "path": "studies/fixtures/finite-analytic-normal-information-v1/canonical-stdout.txt.gz",
       "kind": "first_canonical_stdout",
       "encoding": "gzip",
-      "bytes": 363,
-      "sha256": "8aeef4bcf21c9dfd916c5c9ba76b7404ce89eeae823717f74f9ce4b92ad40a45",
-      "decoded_bytes": 700,
-      "decoded_sha256": "968e808624728f85573355dc0a186ef80b5714c0d77237b54e6a9e913ee16488",
+      "bytes": 365,
+      "sha256": "1d84d425887d7590df249e87c295ce1339ae87aa2b505f75d6864747bad3de27",
+      "decoded_bytes": 691,
+      "decoded_sha256": "eac656a4d57afe278d75eb9539216153b1713c3ac0af29f0a2d6e1c96d026826",
       "original_provenance_path": ".local/verification/analytic-normal-information-v1-canonical.stdout"
     },
     {
@@ -145,30 +167,30 @@
       "path": "studies/fixtures/finite-analytic-normal-information-v1/driver-static-initial.json.gz",
       "kind": "initial_unrun_driver_static_receipt",
       "encoding": "gzip",
-      "bytes": 3529,
-      "sha256": "ec5cf8951ede34fb6a3d36285ba3af7478ce9bb5513aea293f4ef8d0cd0ca5a1",
-      "decoded_bytes": 15100,
-      "decoded_sha256": "1ff9e3821b58fe86983ad461d41468656198498db9588baf4192ec5bc930821c",
+      "bytes": 3528,
+      "sha256": "60a87a5dd83028152935a4f6e2d7b56c6680177ad7a1994d2b17b421d3135046",
+      "decoded_bytes": 15055,
+      "decoded_sha256": "c17dccb2f042081aaaa7fe13d09664d54d183a92c8f72cdf2238398f54f88cbb",
       "original_provenance_path": ".local/verification/analytic-normal-ai/static-handoff-v1.json"
     },
     {
       "path": "studies/fixtures/finite-analytic-normal-information-v1/oracle-partial-precision-static.json.gz",
       "kind": "before_evaluation_oracle_partial_work_static",
       "encoding": "gzip",
-      "bytes": 578,
-      "sha256": "39ac70c6aae044632790536fb64cdd0ea1707ba98c35d36b4ab42566f710e7a8",
-      "decoded_bytes": 1398,
-      "decoded_sha256": "8849d311a7879271f58b17e787ee2d69c428de365a8eda0686ea0ef48fffd3dc",
+      "bytes": 580,
+      "sha256": "ea165dd599991fb4afc82a1223ac92ef10169a51594cba6481a6b5da9c0b63ff",
+      "decoded_bytes": 1371,
+      "decoded_sha256": "798ae4d3342e1e0ded33be5695cf4859695d58178ec70252d74350f7472a86b1",
       "original_provenance_path": ".local/verification/analytic-normal-ai/oracle-partial-precision-static-v1.json"
     },
     {
       "path": "studies/fixtures/finite-analytic-normal-information-v1/oracle-final-static.json.gz",
       "kind": "final_oracle_static_receipt",
       "encoding": "gzip",
-      "bytes": 761,
-      "sha256": "d0ea53efa01bac9330ea6822ef11f1d13bc83b51603ac8c7b4b0441ac604e132",
-      "decoded_bytes": 2101,
-      "decoded_sha256": "5575c2d1b9bcb1fd7b6c796d571360dffbabc897a0e38efc1b7e96d0f17ede9e",
+      "bytes": 762,
+      "sha256": "b3fa025e90d27b786671acd642897ba553d90e85a7776a1bb5cd40a1bae90c40",
+      "decoded_bytes": 2056,
+      "decoded_sha256": "07fc2ab26c144ab044b48210ee6d105d2eff0826fd8499983b542b3c18adb8a1",
       "original_provenance_path": ".local/verification/analytic-normal-ai/oracle-retention-static-v2.json"
     },
     {
@@ -185,10 +207,10 @@
       "path": "studies/fixtures/finite-analytic-normal-information-v1/source-cli-contracts.json.gz",
       "kind": "blocked_import_cli_and_source_refusal_receipt",
       "encoding": "gzip",
-      "bytes": 1044,
-      "sha256": "a7fe252dde89549bbe15132926e32947067a09150a5252ea04fabe89fa039001",
-      "decoded_bytes": 7721,
-      "decoded_sha256": "1fba022cdb4e4b1cf0131d90d448611b0120099e01ca8fba051ebf3b3da6fbc9",
+      "bytes": 1040,
+      "sha256": "c5f6aed672169a356fb387c18a1ca50c8327f9f7e00c0c983ce216fe5fa2a2d9",
+      "decoded_bytes": 7469,
+      "decoded_sha256": "216d351b738c04e50d93ebc8f160e170d75ccce4ab8f5b32f8c44739104c940d",
       "original_provenance_path": ".local/verification/analytic-normal-ai/cli-v1/receipt.json"
     },
     {
@@ -205,20 +227,20 @@
       "path": "studies/fixtures/finite-analytic-normal-information-v1/bootstrap-missing-inputs.json.gz",
       "kind": "retained_missing_input_failure_census",
       "encoding": "gzip",
-      "bytes": 13679,
-      "sha256": "4bc4b88175834e7ea469ea4e2ee5000d36698328db977f030d8fe899a7008e88",
-      "decoded_bytes": 85667,
-      "decoded_sha256": "0b6a16ef4660dda6385542d15ecb01041ed96a66ec267ea117cd155027b93f52",
+      "bytes": 13674,
+      "sha256": "9be4a2a2593e840759f80817d2cf5580792081111dde46b083137be78b5c1134",
+      "decoded_bytes": 84839,
+      "decoded_sha256": "f77682b4f067c23d6fb5bc3441a581a7300dc6e2111b5b95cc8a327a9f1b38fd",
       "original_provenance_path": ".local/verification/analytic-normal-ai/cli-v1/thin/bootstrap.json"
     },
     {
       "path": "studies/fixtures/finite-analytic-normal-information-v1/bootstrap-saved-original.json.gz",
       "kind": "retained_old_rows_on_other_source_failures",
       "encoding": "gzip",
-      "bytes": 1739314,
-      "sha256": "7a4df3e0c3fb76c0ffb7d9cd13907b0da3f4b6e1ff09e0bfa149e67a3ff00d80",
-      "decoded_bytes": 9067249,
-      "decoded_sha256": "81001a570d6158a491391e6d0c286c1f831036913a0bcedd4f6182099fb02279",
+      "bytes": 1739313,
+      "sha256": "d181483637a50fe183926e61edc5859090746433cbcc9b8230c07b157cba3256",
+      "decoded_bytes": 9066439,
+      "decoded_sha256": "c018ac8ef116a59ed275979b1cff4fd906d6f319e117703f3c9c59c50b95e70c",
       "original_provenance_path": ".local/verification/analytic-normal-ai/cli-v1/saved-but-other-inputs-missing/bootstrap.json"
     },
     {
@@ -236,9 +258,9 @@
       "kind": "retained_frozen_plan_refusal",
       "encoding": "gzip",
       "bytes": 1739364,
-      "sha256": "2cccb2a53fb4e550497808281b8071ad2d7e4eba54af51d57127977d70111f7b",
-      "decoded_bytes": 9065891,
-      "decoded_sha256": "2cd55c1394ad2ddbc82c195313efceaa8eb674fae5b30eef65d665d73c32c1bc",
+      "sha256": "27dc1b5da40f0c6a2eef96081f900e690c67c192a3f4990b3ed8f5efc4ef32a3",
+      "decoded_bytes": 9065081,
+      "decoded_sha256": "4ff36c29355b37043521900adc0ba0e436874f32abb7145f1e1d5b69ac78d703",
       "original_provenance_path": ".local/verification/analytic-normal-ai/cli-v1/changed-plan/bootstrap.json"
     },
     {
@@ -265,10 +287,10 @@
       "path": "studies/fixtures/finite-analytic-normal-information-v1/independent-ux-audit.json.gz",
       "kind": "independent_census_work_and_QR_saved_audit",
       "encoding": "gzip",
-      "bytes": 920,
-      "sha256": "20130c2ac42167754e30123e927ecf908ad536e911bd48f9e35b33500bae9d1d",
-      "decoded_bytes": 2152,
-      "decoded_sha256": "2b85afb35b1a6fd9fc7bd488ba64b640c261af6dd74cd8d34aee05be659c21f1",
+      "bytes": 922,
+      "sha256": "2d779af2921769ebc6c6c3b3be70d2feb4087039df40544cbf60a6ef2eece872",
+      "decoded_bytes": 2143,
+      "decoded_sha256": "c8803bc127d9f5a85fc14390404e1e55c06afee5f848a42b2d40924f6d7bf69c",
       "original_provenance_path": ".local/verification/analytic-normal-ux/canonical-audit-v1.json"
     },
     {
@@ -295,10 +317,10 @@
       "path": "studies/fixtures/finite-analytic-normal-information-v1/independent-math-audit.json.gz",
       "kind": "independent_saved_arithmetic_and_numpy_matrix_audit",
       "encoding": "gzip",
-      "bytes": 3446,
-      "sha256": "21b765f8e9c3f0e67823c1e8ecf2e10f44f7e971519e8b3aa4bd0b86c2adeffd",
-      "decoded_bytes": 52113,
-      "decoded_sha256": "385d4921d42479f189f75260b1c513610f16abe6a477348b1c92f90149299fd2",
+      "bytes": 3447,
+      "sha256": "6a413e25b1c4030eb9910009dfa277b0f4d2ec7b091fd92a1f53a580990232a5",
+      "decoded_bytes": 52104,
+      "decoded_sha256": "ce56091ca3897826223810eb0111e3b9988414f9bc58d5c5f02c70c3a4ec2ec6",
       "original_provenance_path": ".local/verification/analytic-normal-math/audit-v1.json"
     },
     {
@@ -816,5 +838,6 @@
     ],
     "new_fit_pass_count": null,
     "scope": "Synthetic truth examined only after all choices/predictions fixed; residual improvement does not guarantee geometry improvement."
-  }
+  },
+  "publication_note": "Local paths and machine names in 12 evidence files were normalized for publication. Artifact hashes describe the published bytes. Embedded historical hashes describe the original run. Concatenate the three decoded report segments in order to recover the original canonical JSON. Its decoded hash is unchanged."
 }

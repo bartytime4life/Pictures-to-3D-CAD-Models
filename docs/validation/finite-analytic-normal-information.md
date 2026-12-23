@@ -117,8 +117,8 @@ automatic adoption of extra fitted parameters.
 ## Independent review and complete archive
 
 The [archive index](../../studies/results/finite-analytic-normal-information-v1-summary.json)
-binds 36 complete compressed/decoded artifacts. The
-[canonical report](../../studies/results/finite-analytic-normal-information-v1.json.gz)
+binds 38 compressed files for 36 logical artifacts. The
+canonical report stored in [part 1](../../studies/results/finite-analytic-normal-information-v1.part-01.json.gz), [part 2](../../studies/results/finite-analytic-normal-information-v1.part-02.json.gz), [part 3](../../studies/results/finite-analytic-normal-information-v1.part-03.json.gz)
 decodes to **270,836,922 bytes**, SHA-256
 `11607377de1a98446c07e53be67c01cf669fd99dca6f1ea0abf8284a1a47d387`.
 Gzip is lossless, with zero mtime and no embedded filename. No row, panel,
@@ -153,3 +153,30 @@ byte and mode for mode. Application source is unchanged; no full application/bro
 slicer or physical print is newly qualified. Automatic refinement still requires
 a qualified inverse, supported acquisition/illumination/thickness models,
 independent measurements and preservation of the accepted CAD boundary.
+
+
+### Reconstruct the published report
+
+From the repository root, concatenate the decoded segments in numeric order.
+Each part ends at a line break and fits within the repository inspection limit.
+The following check uses the original decoded digest.
+
+```python
+import gzip
+import hashlib
+from pathlib import Path
+
+digest = hashlib.sha256()
+with open("reassembled-report.json", "xb") as output:
+    for number in (1, 2, 3):
+        path = Path(f"studies/results/finite-analytic-normal-information-v1.part-{number:02d}.json.gz")
+        with gzip.open(path, "rb") as source:
+            while chunk := source.read(1024 * 1024):
+                output.write(chunk)
+                digest.update(chunk)
+assert digest.hexdigest() == "11607377de1a98446c07e53be67c01cf669fd99dca6f1ea0abf8284a1a47d387"
+```
+
+The fixture logs use neutral home paths and hostnames. The artifact index
+records their published hashes. Embedded run receipts retain their original
+historical digests.

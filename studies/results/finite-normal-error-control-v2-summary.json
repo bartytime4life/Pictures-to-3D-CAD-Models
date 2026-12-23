@@ -393,28 +393,28 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-canonical-preflight-v1.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 2566,
-      "sha256": "1aee195f6dab6dc816c82bc662c29afcc776755c8d5068fd60be65a8bd2df9a4",
-      "decoded_bytes": 6916,
-      "decoded_sha256": "155e9900f5a43a325298f9912991e04c365fee2a4e088a7dfacf3253275f98b1"
+      "bytes": 2569,
+      "sha256": "ec52d182604c3b7aedc7f33eaea2533b1b2e1f271f5f807639cc0970bf9d15dc",
+      "decoded_bytes": 6880,
+      "decoded_sha256": "51fe7bc035d2c42dc8fe5e18d7cb5b5896ca7f3482821b8caaaec28b4bc5e0be"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-error-control-v2-canonical.terminal.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 789,
-      "sha256": "8e728a4bafea4e017274229c2affdd53d72be2327ef14bf00cf35cf004dc1a9b",
-      "decoded_bytes": 2189,
-      "decoded_sha256": "8a2cf966d3e096e2f248a6c49e463b8919a98505cbf6314d4a5fdb033f1ce459"
+      "bytes": 794,
+      "sha256": "fb10181327b64c9d3a1af8ed5b31d503f42df8eace2227f94aaa3147178558ec",
+      "decoded_bytes": 2162,
+      "decoded_sha256": "9793c816d23bf3a3171e18cfbfff096a226d6a1f3130de7dc0526d308e4308ad"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-error-control-v2-canonical.stdout.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 486,
-      "sha256": "a0d5291df851642c40d50a5ef6061a1635eddbfc1b7e9b484090efc64218f0b7",
-      "decoded_bytes": 1307,
-      "decoded_sha256": "ef8030479550503a084ba37958fc33758798f323e7eb78fb69fc66ac54ddb10a"
+      "bytes": 490,
+      "sha256": "f4d0be7687a4edb43a3ab298af5ab35cfc7c45fa784c1bd6c56bf3381184f157",
+      "decoded_bytes": 1298,
+      "decoded_sha256": "08ea1dbdff7bc9e407ee0eded3630c5920ea9e05a7830d107169eb80676e7da9"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-error-control-v2-canonical.stderr.gz",
@@ -474,10 +474,10 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v1.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 9184,
-      "sha256": "22247bc8620d77ce44f572d61364c157c077a87c139deb4f1a2795d2a73e0013",
-      "decoded_bytes": 38033,
-      "decoded_sha256": "17df23f59581353bec88e5f58084aff14e677d0f87fed95c9b43bb3fd5e870c7"
+      "bytes": 9183,
+      "sha256": "0f6de45f25074532e979b36d2312e08969a391247d7c179c67f97b9ad2e94929",
+      "decoded_bytes": 38015,
+      "decoded_sha256": "68629cfd8feeed22356707b2ab2be86872bb6f078d467b3227271ac05eeb64c8"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v1.stdout.gz",
@@ -501,19 +501,19 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v1.xml.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 19339,
-      "sha256": "7eff7e381dff9cba16847355f76bb6f10bcbfc1df011ea984a9c9102f51f4dd5",
-      "decoded_bytes": 153048,
-      "decoded_sha256": "53a40250f14ea5a6a7359b0eab61f37ae73233462592b208e975268435909fce"
+      "bytes": 19340,
+      "sha256": "431fa5d22f1d6e57d974f375544b4d03e03ce1b3b31a023c7276cbaec67b7766",
+      "decoded_bytes": 153052,
+      "decoded_sha256": "566cf85711f68297e3091a7198bcf0add05f8afab90d002a16813af04d9934e4"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v2.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 44018,
-      "sha256": "3600a413e783385be5bfaf40d7c7d500b1a41f776755e6f1d91640373267fa2c",
-      "decoded_bytes": 109505,
-      "decoded_sha256": "398134c692a012c79d54fd9d15ff6865af2f3bd0c6cc2d5ab82fe60d0148e49f"
+      "bytes": 44017,
+      "sha256": "d139a584a2fb18420b1cd2359f2036d88869499b4220a975d5f4d67337a89bbf",
+      "decoded_bytes": 109487,
+      "decoded_sha256": "44542115bd55ff998ffbc1ac7aead6d97575d5411594e07497b7c5b53b55bee2"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v2.stdout.gz",
@@ -537,28 +537,28 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-python-final-v2.xml.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 19344,
-      "sha256": "9ba444656f68e30699a2225a798f09d69cc604296b9b2de7cd95af9d86d6c9e6",
-      "decoded_bytes": 153048,
-      "decoded_sha256": "a26a71ce99693d4302c2bbd17b6ac29daadf77b173e5cc1d72a29515472089fe"
+      "bytes": 19346,
+      "sha256": "219f9aaade2e64922eb8308f5c278a46e234fee8ffca4c55ffb45fbf5570f2c9",
+      "decoded_bytes": 153052,
+      "decoded_sha256": "1073343ac41b782072cf996592a015f7608fce40a663031b6cdac958bd94ce43"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-lint-final-v1.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 471,
-      "sha256": "9321f5c97e65420dde502aec85e3be4c517a6bfafcb533c3c63ec87b349b8944",
-      "decoded_bytes": 1161,
-      "decoded_sha256": "60990f356f7bc77949a326f6ffc778d1f6298e8807539d265deede61d27d2500"
+      "bytes": 475,
+      "sha256": "8b4e930a6d7ab37cff73612984fa990ca681d93292ef94f21ede66f3a57a7ea4",
+      "decoded_bytes": 1143,
+      "decoded_sha256": "65517ec1009d730dfc9967abf6d154ed0daee67c1de1899e4e7bca8e67ba248b"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-lint-final-v2.json.gz",
       "kind": "retained_local_execution_artifact",
       "encoding": "gzip",
-      "bytes": 429,
-      "sha256": "0adeb72e539e49286a7a87c967f21e107772a5e77e0770962f777d5ab47ca2f2",
-      "decoded_bytes": 1161,
-      "decoded_sha256": "94927e05b1b21e05e6affaf99d531816b9924a9cc26c85c3797e7ab14cd96369"
+      "bytes": 432,
+      "sha256": "6c91cf451ae6fcc74193bd993c1b7c697a845872819b3a6ce17505d148bcecf9",
+      "decoded_bytes": 1143,
+      "decoded_sha256": "f89441e01e7e678a5e15b777d4c0c20a11ff2c5a80abd2c6dd41816c03055f10"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/run-v2-software.py.txt.gz",
@@ -744,10 +744,10 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-both-rules-v2.json.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 428,
-      "sha256": "0b8815c1ec866cba953095622bfe9f12828e57f915aad7daddf9931d90a863c4",
-      "decoded_bytes": 703,
-      "decoded_sha256": "7aefd66359ac559679e6323ed9304491953643dcc02fb39e9656090873502680"
+      "bytes": 429,
+      "sha256": "efcb417ff8cf5493343fcd3d2987e2b85083d18e5be6c3f01b37d75c5c18226e",
+      "decoded_bytes": 694,
+      "decoded_sha256": "a67b90251da929f408d7568a9331021d35993f2029d5f7be3f51372c7a50a0f4"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-both-rules-v2.stderr.gz",
@@ -771,19 +771,19 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-both-rules-v2.xml.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 1382,
-      "sha256": "c2863734bee23e13511452d4e1d047cd036ec3e6902001060e4b6e9df4f6ca0b",
-      "decoded_bytes": 14419,
-      "decoded_sha256": "6e57babcff925689d45732c9325acb9b8c6a01febedba70ad5d2579830c68134"
+      "bytes": 1383,
+      "sha256": "d376fecb83d7881354cdaae9e888adb073eb63e27bebaedd873479e344aaf85f",
+      "decoded_bytes": 14423,
+      "decoded_sha256": "e0da8a53361b8c5c1132854aeacf4e675041b5199f9351c9ab9b427823726fb9"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-first-v1.json.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 438,
-      "sha256": "cbea634cfcb4ae4c4e427a5ad2188345a1e81011f4201ca77708d04c29b03159",
-      "decoded_bytes": 717,
-      "decoded_sha256": "d2ec99573a3c134090c6c9be441cadc33f6aafb9e2668dd7027934d8e9d9e27a"
+      "bytes": 439,
+      "sha256": "df75af4e6d743c088312a188f000767118c910cb3f3ef57a0efa3a904b589ad1",
+      "decoded_bytes": 708,
+      "decoded_sha256": "14658a32198db3757da128984f01401714e79a13795158822c7811cac07f4277"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-first-v1.stderr.gz",
@@ -807,10 +807,10 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/old94-first-v1.xml.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 1383,
-      "sha256": "67c4d664a0bd38513e90a1dbc8c5e96104f2aa54cac50cba5c59c54f934db166",
-      "decoded_bytes": 14419,
-      "decoded_sha256": "18e2e8406aa54186060e6e0e5d7ab745751d56758dc5f4543c3af315babfc796"
+      "bytes": 1385,
+      "sha256": "6b37fbaa86d746ef3f1d7ff2af27cc36749f28c27a34bc6794faa8b0a859338b",
+      "decoded_bytes": 14423,
+      "decoded_sha256": "8809c498def439bb03edfc45f746b10979069fe518e50108ca34924774cfbb08"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ai/static-actual-inverse-v4.stderr.gz",
@@ -889,9 +889,9 @@
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
       "bytes": 1275,
-      "sha256": "3af61a43957e14606a904764bfbfd5901c00863659beeb9d67e80434b0eb070a",
-      "decoded_bytes": 4708,
-      "decoded_sha256": "12b02ba607fcbbc336109905fb59efd8087ac617d8971a6a2418be521f1f7282"
+      "sha256": "31172c144ab55aaae928fd74125487fc071641b92d395c6bdb54eab204907ea2",
+      "decoded_bytes": 4690,
+      "decoded_sha256": "99c8c9aab19264e97b4771c99f4d641fb21620011330e43d7e9020fd88a81efa"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/attempt-v1.stderr.log.gz",
@@ -915,19 +915,19 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/attempt-v1.xml.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 2029,
-      "sha256": "637f5b8fbb662f8eac728a582ea013450f719b9f84ede9de863787689ad92978",
-      "decoded_bytes": 20782,
-      "decoded_sha256": "d825028ce9adf599c8f9e4468ce2ae1dc2ddd86caeb2c14c39d7ad63821a894e"
+      "bytes": 2031,
+      "sha256": "f22553eda86f2ee74efab76d9f0e61120e54335bbcb118f9e8e719f92bceb342",
+      "decoded_bytes": 20786,
+      "decoded_sha256": "a35e6d16589bcf73fe6850ff59cac73ce137527f805c1a910ec4d6ccd48c7d3d"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/attempt-v2.json.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 1344,
-      "sha256": "5b5a92351c27ed838dd9cfd3ed408ad113622d3167b2fa241bd7ccdee3d75435",
-      "decoded_bytes": 5074,
-      "decoded_sha256": "2448929cde40b7ea3c386078470763998449350d9c232bd4c7bbc90ec30de470"
+      "bytes": 1345,
+      "sha256": "abe342835172b61ca135dc66a24e2010cac828d705c5c7bd8def1d6e5f4c0cab",
+      "decoded_bytes": 5056,
+      "decoded_sha256": "da0956f00eace23c0a9bd62bd9dd317388e50a1d812d120070ea6f556967d3b8"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/attempt-v2.stderr.log.gz",
@@ -951,10 +951,10 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/attempt-v2.xml.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 2157,
-      "sha256": "64dace6c85639834bc8352da5a2710002344678d884bd7464cd6a0bad7588bc2",
-      "decoded_bytes": 21783,
-      "decoded_sha256": "ed41f8b098c3a420c8d3b87676c055fa0be97e4e7181a6d32f9d786a69aa7829"
+      "bytes": 2159,
+      "sha256": "93f0ec40376250ae422a1129a4feed33135724ffa95f9b97f7fb733f9f8a4726",
+      "decoded_bytes": 21787,
+      "decoded_sha256": "b6bba99d475446de639516245f55a8463d345f7d02c7925d2836d189013896b6"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux/preflight-v1.py.txt.gz",
@@ -987,19 +987,19 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-v2-runner-contracts/receipt-v1.json.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 2397,
-      "sha256": "d0cd4f6f0ef5b44ee4803255f20baa0c66d33515ea6178a0e231c7efa211d5a8",
-      "decoded_bytes": 9611,
-      "decoded_sha256": "fd091e2a6639dd2077c1199f18bb9b913b0a4134da4d6f7060991853237f5784"
+      "bytes": 2396,
+      "sha256": "b7177524f6aa6ed29117aaff8f746166a5e962c3da51e54e52ecdeeb04387f95",
+      "decoded_bytes": 9602,
+      "decoded_sha256": "a0c118b6b98d13acd3888b04ef680015777a507ccd09f6912a44148a91bee085"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-v2-runner-contracts/receipt-v2.json.gz",
       "kind": "retained_preflight_attempt",
       "encoding": "gzip",
-      "bytes": 2546,
-      "sha256": "3047b7764e829b2991342e6d0807c7339a940479e4230c6daa7695ebce7f13c5",
-      "decoded_bytes": 10204,
-      "decoded_sha256": "ec7052787e44d8d0d8cfd61d135ad0d19d2790a651d9e69938fa2174db8cfe70"
+      "bytes": 2544,
+      "sha256": "0d26bb0a0aab2d6b512a56f26e20a50e84c6cfc131cdba79cbb2d8167cdf6312",
+      "decoded_bytes": 10195,
+      "decoded_sha256": "824d34bc92d1cbdb551d3f5e30a2dc88f179e5234ab96eafe93583024df428b0"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/normal-v2-runner-contracts/structural-v1.py.txt.gz",
@@ -1050,19 +1050,19 @@
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux-saved-audit-first-v1.json.gz",
       "kind": "independent_saved_data_review",
       "encoding": "gzip",
-      "bytes": 2006,
-      "sha256": "bfe6a42ab368e5eea86cb46fafee5a9e928c673a5fea5d6cbbed518ef7d2774c",
-      "decoded_bytes": 6113,
-      "decoded_sha256": "e4fab44d4cc13059d8b5706eda5641e676774852f7068f92ea999b3cd8ae9ca0"
+      "bytes": 2007,
+      "sha256": "26a31b859c00d5fddbd4d3cbcd9d7294bedb271c873984dd38b8ce132171d1e8",
+      "decoded_bytes": 6104,
+      "decoded_sha256": "9e1133d44d39b35993e3de864f670816a10a8924a5d4f1da3b0902dce58742a8"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-ux-saved-audit-final-v1.json.gz",
       "kind": "independent_saved_data_review",
       "encoding": "gzip",
-      "bytes": 2007,
-      "sha256": "74bfc55e0a4d4a69d8581c470ba83424f95d6f9ea489cc0c8d4e8a8dd8a13af1",
-      "decoded_bytes": 6113,
-      "decoded_sha256": "2f5948c97ddb6a6529ae76cdf245201b8ee82dd9bcdfe98b6427554dca6a78fa"
+      "bytes": 2008,
+      "sha256": "adfc92d514bdcd35f363dd06f8306cc79a83f3ba34862439a7d6f7b7f110ff36",
+      "decoded_bytes": 6104,
+      "decoded_sha256": "87dfc22abb8624d9a8eaeea9a947e68f0adc8a67330d54771c300913c73e64ce"
     },
     {
       "path": "studies/fixtures/finite-normal-error-control-v2/v2-compressed-identity-review.py.txt.gz",
@@ -1086,5 +1086,6 @@
       "failures": 0,
       "auditor_sha256": "978493409aabdc5e32146a0d56b30d61c4df38c72da3fa26a5f3be010cfe9064"
     }
-  ]
+  ],
+  "publication_note": "Local paths and machine names in 21 evidence files were normalized for publication. Artifact hashes describe the published bytes. Embedded historical hashes describe the original run."
 }
