@@ -157,6 +157,10 @@ test('height allowance decisions follow source edits, preserve units and round-t
   await page
     .getByRole('spinbutton', { name: 'Measured outside height (mm)', exact: true })
     .fill('50.2');
+  await expect(page.getByRole('button', { name: 'Review export', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Update model', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Back to model', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Review export', exact: true })).toBeEnabled();
   const original = await save(page, testInfo, 'height-check.json');
   expect(original.recipe.height_check).toEqual(settings);

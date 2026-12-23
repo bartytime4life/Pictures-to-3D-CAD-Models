@@ -144,7 +144,8 @@ test('recipe-save validation exits export and focuses the notes that need correc
     .getByRole('spinbutton', { name: 'Allowed height deviation (±mm)', exact: true })
     .fill('0.5');
   await height.click();
-  await page.getByRole('button', { name: 'Review export', exact: true }).click();
+  await page.getByRole('button', { name: 'Update model', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Save editable project recipe', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('Enter both decision inputs');
@@ -196,8 +197,8 @@ test('an invalid independent height returns focus to that measurement instead of
     exact: true,
   });
   await height.fill('-1');
-  await page.getByRole('button', { name: 'Review export', exact: true }).click();
-  await page.getByRole('button', { name: 'Save editable project recipe', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Update model', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Save project', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(height).toBeFocused();
   await expect(page.getByRole('alert')).toContainText('Enter a measured height');
