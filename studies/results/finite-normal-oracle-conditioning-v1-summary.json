@@ -136,49 +136,49 @@
       "sha256": "bb1cbb7ce224888165a8806906a42a3c26e6a5df839a977609a658cc50a9c3f7"
     },
     {
-      "bytes": 1983,
-      "decoded_bytes": 7569,
-      "decoded_sha256": "5f0644a0ed05802f8505169afd3dff009ac1eedac624141f80aa547282a83dbe",
+      "bytes": 1982,
+      "decoded_bytes": 7524,
+      "decoded_sha256": "169493adbb5e2f9697900f74acc4fed299defd3513493a86b74d57611b7d217d",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/conditioning-ai/static-final.json.gz",
-      "sha256": "1750e0b00aeec307e80d98e3adc328c4f02637588318748d94c19578b0c2be1a"
+      "sha256": "d40545467159f5d0984639a409e52aae5d7e054fd22f68b98771ea524e5263fe"
     },
     {
-      "bytes": 3221,
-      "decoded_bytes": 48167,
-      "decoded_sha256": "a3cd499e83826418e9098e0a17a42971ffa7b5f68266de4da48ea50117647d2b",
+      "bytes": 3219,
+      "decoded_bytes": 47978,
+      "decoded_sha256": "b1be5cc79d46202ff36c74dca0bd797d41a47984ad52a0de3a256c336fb4154d",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/conditioning-bootstrap-v1.json.gz",
-      "sha256": "5c2fa5c04568940e2f7cc80499ed72ac53f51c171af808f39445d474196af0bb"
+      "sha256": "53fba9cc4ecf17db9b4cde6e9a8daf44153d6f7e585e1a1996c1cb9557ddf227"
     },
     {
-      "bytes": 27627,
-      "decoded_bytes": 89172,
-      "decoded_sha256": "94346921f985603a4138da016c9bbb5cefaf6dd8e473376c47d66d0e4bef526e",
+      "bytes": 27628,
+      "decoded_bytes": 89163,
+      "decoded_sha256": "b21ea74d69167a44e3dc37ce0ddb538dce46a8614d37c469d04604fe8b50d33a",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/conditioning-canonical-preflight-v1.json.gz",
-      "sha256": "e8efbaacd564f957656c153396ee8dcbefad058f235285d4fc3cef2049e1a79e"
+      "sha256": "cd485a095cb7dee2af8f007115d9e04a52ab52b3e60b4b9d3f2ff1b283d0d1a6"
     },
     {
-      "bytes": 950,
-      "decoded_bytes": 4402,
-      "decoded_sha256": "ae624debcf3b798418fd09004ba737792ce722d1e04bbb4de2e376fada0d4703",
+      "bytes": 947,
+      "decoded_bytes": 4357,
+      "decoded_sha256": "827635aed6bea5ecc7aefd7e9ec5ac3a94bcebe56d63f8f3d768fb775e9852fa",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/conditioning-cli-initial-v1.json.gz",
-      "sha256": "8b63623febc516e8daecccb10a11981bf6d46a87f7c73e3e1b2ff625baca0005"
+      "sha256": "2251bee4e29ad303bf63278d6652489537c1896c32e0c41cfe629915c967ee69"
     },
     {
-      "bytes": 949,
-      "decoded_bytes": 4402,
-      "decoded_sha256": "960ad4778c61e497ddaf350dc2e6e739ffffee9058829f60293aecfda44e7331",
+      "bytes": 947,
+      "decoded_bytes": 4357,
+      "decoded_sha256": "1dba2120f638932437e9f6bba432f298664976009b2adbbf333c028a3822f480",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/conditioning-cli-v1.json.gz",
-      "sha256": "cd05b011532360bcc7b50d8103452d82539e474c9dee0517275a821dd86fb760"
+      "sha256": "aca84635331d465b95bc3a4d42bc76a751a266ced5a507a7dd183f196975991f"
     },
     {
       "bytes": 358,
@@ -217,31 +217,31 @@
       "sha256": "7b1496197737d56e94d06d8578492704e3e76e94d3021d3be9824d2b0ed0026f"
     },
     {
-      "bytes": 205,
-      "decoded_bytes": 316,
-      "decoded_sha256": "73f99ae749f4e40ec3bea1763d62b89c63429b792304e304a409b7ddea979249",
+      "bytes": 209,
+      "decoded_bytes": 307,
+      "decoded_sha256": "7dc46f67901d57441d35ed02b37281c67c83ba90cfceeb2cd1345eaf423cd2a0",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/normal-oracle-conditioning-v1-canonical.stdout.gz",
-      "sha256": "ffb22f6a0bde84ee6f8d0a2dd4b270bbe62a93c5b358a3708ba6a375a4b1835c"
+      "sha256": "e23465f8e61568d522f93e2b7497d4cbf0f4cfc71b5025e67c8d58d46a64da26"
     },
     {
-      "bytes": 54817,
-      "decoded_bytes": 178291,
-      "decoded_sha256": "4b7474ee3aceb4313738b39a64b71dbf44b844c2cdd2891c91fe915d77ecd6eb",
+      "bytes": 54818,
+      "decoded_bytes": 178282,
+      "decoded_sha256": "965b33f241e97213ca612a47de3bb48310aaf50eb27ed0bc22326d03435fb47e",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/normal-oracle-conditioning-v1-canonical.terminal.json.gz",
-      "sha256": "5ca8c2cef842d8e64ea54cd09a387c6f4a52924f68cdda21a4d69f9eb0d41e9b"
+      "sha256": "de0c88a9d80d97ed59e4107ba2c648e34938791b682e49df35d0290c7006884a"
     },
     {
-      "bytes": 490,
-      "decoded_bytes": 988,
-      "decoded_sha256": "9e5bc7faf834154195b5b6154bab7b600b560ec32077bcfd0e0a6c818ea6c2a9",
+      "bytes": 495,
+      "decoded_bytes": 970,
+      "decoded_sha256": "106d482f78fb86409b9eacfa8dc497b68867e8a24cb8a3a27f6e2d557d83fbf8",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/oracle-conditioning-audit-v1.invocation.json.gz",
-      "sha256": "40d1c9f0995bd2e1282ec45f4395e7095dcee68accbe85993cb9d37ce305a484"
+      "sha256": "a0dec191e0829cb164d8d71c9c87388da32d65eb30f57e7d7a9e44ceb712b35b"
     },
     {
       "bytes": 20,
@@ -262,13 +262,13 @@
       "sha256": "9e8d2e416128636b3a5778a072efb9689ba8df57d4ec3d4bd95f0aa82f85008f"
     },
     {
-      "bytes": 1379,
-      "decoded_bytes": 4996,
-      "decoded_sha256": "551472e4e5501df6d9b206aeabfca97f92da05fca509188ba38387fab4ad0679",
+      "bytes": 1378,
+      "decoded_bytes": 4978,
+      "decoded_sha256": "50ebb634d1eb00eff860294d1030b60add0e94e89102ab0d5c225880bcfce121",
       "encoding": "gzip",
       "kind": "retained_local_verification_or_provenance",
       "path": "studies/fixtures/finite-normal-oracle-conditioning-v1/oracle-conditioning-auditor-contracts-v1.json.gz",
-      "sha256": "611f36b2bdaddf8c2f2e27f112b3ef23eaca2289d132b3aad8dab0e437da788c"
+      "sha256": "1e880cdf15a0d18f0e21cedb44ef87dfdbecb6a1667721eaa0b6fb5e78264e19"
     },
     {
       "bytes": 1776,
@@ -599,6 +599,7 @@
     }
   ],
   "panel_count": 1442,
+  "publication_note": "Local paths and machine names in 9 evidence files were normalized for publication. Artifact hashes describe the published bytes. Embedded historical hashes describe the original run.",
   "report_bytes": 4970145,
   "report_sha256": "cd0c2eac7b7062d4cda480c995094293fc9b5991fb55b4c2a86e735aa92bca93",
   "scope": "Separate arithmetic diagnostic, not replacement or new qualification of V2 canonical protocol, candidate, full oracle domain, physical optics, residual information or inverse. No production API calls, no optimizer/area/renderer/photo analysis. All failures retained.",
