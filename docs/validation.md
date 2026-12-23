@@ -96,10 +96,9 @@ was wrong. The corrections are listed in the [change log](changelog.md#documenta
   itself refused (8× for 7.996×); it now rounds down. Both have new tests in
   `tests/test_relief.py`. The photo library's *Clipped* label now says "at or near"
   pure black or white, as it counts grey levels 0–5 and 250–255.
-- **Checks after the changes:** `tests/test_relief.py`, `test_depth.py`,
-  `test_library.py`, `test_vision.py` and `test_backend.py`: 211 passed, 3 skipped.
-  Before the changes the complete suite on `502b2f5` gave 1,532 passed and 3
-  skipped. Ruff and Prettier passed, and the production build passed. Reference
+- **Checks after the changes:** the complete Python suite, 1,534 passed and 3
+  skipped in 8.6 minutes (1,532 and 3 on `502b2f5` before the changes, plus the two
+  new tests). The browser scenarios were not run locally. Ruff and Prettier passed, and the production build passed. Reference
   library: 180 Python and 58 Node tests, and browser checks over loopback HTTP (page
   112, Photos 67, transfer 49, OpenSCAD 30, native plate and coupon).
 - **Not changed:** dated validation records keep their original figures where those
@@ -1819,6 +1818,30 @@ This is a working single-user, constant-thickness profile workbench. It has no p
 
 The [engineering check](engineering-model.md) uses explicit user-entered bounds and a strict interval decision. [Audit and verification](validation/engineering-audit.md) records the scope, baseline finding, arithmetic oracle, recipe/state checks and browser evidence. This is synthetic software evidence; physical accuracy remains unqualified.
 
-### Experimental normal derivative
+## Mathematics and science audit — November 16, 2026
+
+The [current audit](science-audit.md) starts from PR #154's merged source and
+maps calibration, optics, constrained fitting, geometry, uncertainty and relief
+depth to their assumptions and evidence. Its [reproducible identity report](validation/evidence/science-audit-20261116/model-identities.json)
+checks twelve Gaussian quadratic-light cases: maximum analytic/quadrature
+difference `9.95e-14` light units, with maximum 128/256-order difference
+`1.88e-12`. These are mathematical subproblem checks, not photo accuracy.
+
+An independently integrated affine-light example retains an unresolved
+two-dimensional model discrepancy: edge level `100.5984134206` versus the
+normal-line routine's `99.9999478413`. The report does not label this outcome
+a model pass. Updated relief guidance also states the conditions on learned
+inverse depth and generalized bas-relief ambiguity. No two-dimensional optical
+correction, metric learned-depth recovery or physical qualification is delivered.
+
+Final local workbench verification: **1,479 Python tests passed**, 2 skipped,
+and 5 tests that launch installed Blender deselected; all **6 reference-sheet
+browser scenarios** passed against a dedicated rebuilt local app. Production
+build, Python lint, frontend formatting and the new-report formatting passed.
+The [commands, source bindings, exclusions and log hashes](validation/evidence/science-audit-20261116/verification.json)
+retain that scope. This is not a full reference-library, all-browser,
+hosted-CI, installed-runtime or physical qualification.
+
+## Experimental normal derivative
 
 The [frozen replay](validation/finite-analytic-normal-information.md) records 578 comparisons and ten trials. Only three trials improved conditional held-out RMS. The [error-control checks](validation/finite-normal-error-control.md) preserve the earlier failure.

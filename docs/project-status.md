@@ -555,6 +555,17 @@ The [preceding PR #93 documentation review](validation/documentation-pr93-state.
 preserve their original branch and CI states. Local checks, hosted CI, branch
 inclusion, installation, deployment and physical acceptance remain distinct.
 
-### Experimental normal derivative
+## Science audit continuation — November 16, 2026
+
+The [mathematics and science audit](science-audit.md) starts from merged PR #154
+at `40cfbe4`. The preceding constrained-shadow change repairs reversible active
+sets and numerical optimality checks; its [paired record](validation/shadow-kkt.md)
+also preserves the prior-selection regression. The audit's Gaussian identities
+and two-dimensional lighting counterexample are separate numerical experiments.
+The latter remains unresolved; no general two-dimensional light integration or
+physical accuracy qualification is added. Earlier snapshots below remain pinned
+historical records.
+
+## Experimental normal derivative
 
 The [analytic-normal study](finite-analytic-normal-information.md) reports mixed results. Only three of ten trials improved conditional held-out RMS over the fixed-normal baseline.
