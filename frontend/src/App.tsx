@@ -646,8 +646,9 @@ export default function App() {
   useEffect(() => {
     if (!designIssue) lastValidDesign.current = design;
   }, [design, designIssue]);
-  const buildReady =
-    dimensionsValid && !designIssue && !measuredHeightError(measuredHeight, unitFactor);
+  // Save can explain invalid notes and focus the input even when exports are blocked.
+  const canValidateRecipe = dimensionsValid && !designIssue;
+  const buildReady = canValidateRecipe && !measuredHeightError(measuredHeight, unitFactor);
   const current = !!model && model.revision === String(revision);
   const stale = !!model && !current;
   const nextStep = workflowState({
@@ -1420,7 +1421,8 @@ export default function App() {
   }
   function readProjectRecipe():
     { recipe: ProjectRecipe } | { issue: string; target?: 'height' | 'decision' } {
-    if (!trace || !buildReady) return { issue: 'Set valid dimensions and design settings first.' };
+    if (!trace || !canValidateRecipe)
+      return { issue: 'Set valid dimensions and design settings first.' };
     const heightIssue = measuredHeightError(measuredHeight, unitFactor);
     if (heightIssue) return { issue: heightIssue, target: 'height' };
     const check = heightCheckDraft(heightAllowance, heightBound, unitFactor);
@@ -1449,7 +1451,7 @@ export default function App() {
     };
   }
   function saveProject() {
-    if (!trace || !buildReady) return;
+    if (!trace || !canValidateRecipe) return;
     const result = readProjectRecipe();
     if ('issue' in result) {
       const { issue, target } = result;
@@ -1662,7 +1664,7 @@ export default function App() {
             id: 'save-project',
             label: 'Save project',
             detail: 'Download your outline, measurements and settings',
-            disabled: !trace || !buildReady || !!busy,
+            disabled: !trace || !canValidateRecipe || !!busy,
             run: saveProject,
           },
           {
@@ -1748,7 +1750,7 @@ export default function App() {
               className="outlined-button save-button"
               aria-label="Save project"
               onClick={saveProject}
-              disabled={!trace || !buildReady || !!busy}
+              disabled={!trace || !canValidateRecipe || !!busy}
             >
               <FloppyDisk size={24} />
               <span className="label-long">Save project</span>
@@ -2352,7 +2354,7 @@ export default function App() {
       {active && modal === 'projects' && (
         <Modal title="Project library" onClose={() => setModal(null)} onFocusLost={rememberFocus}>
           <ProjectLibrary
-            canSave={!!trace && buildReady && !busy}
+            canSave={!!trace && canValidateRecipe && !busy}
             canOpen={!busy}
             getRecipe={() => {
               const result = readProjectRecipe();
