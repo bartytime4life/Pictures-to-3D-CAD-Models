@@ -26,7 +26,7 @@ test.afterEach(async ({ request }) => {
 test('restored and edited measurement notes reach the generated exports without changing geometry', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/#workbench');
   await expect(page.getByRole('button', { name: 'Review export', exact: true })).toBeEnabled({
     timeout: 60_000,
   });
