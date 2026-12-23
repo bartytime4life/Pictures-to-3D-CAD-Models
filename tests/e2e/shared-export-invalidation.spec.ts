@@ -199,7 +199,8 @@ test('a successful Relief build response arriving after cleanup cannot restore d
   );
   try {
     await page.getByLabel('Thickest', { exact: true }).fill('6');
-    await page.getByRole('button', { name: 'Update model', exact: true }).click();
+    // Editing thickness starts the rebuild. Its held response keeps manual
+    // Update disabled until cleanup finishes and we release the response.
     const held = await backendCompleted;
     expect(held.id).not.toBe(original.id);
     expect((await request.get(held.downloads.stl!)).status()).toBe(200);
