@@ -554,3 +554,14 @@ The [preceding PR #93 documentation review](validation/documentation-pr93-state.
 [earlier status snapshot](https://github.com/bartytime4life/Pictures-to-3D-CAD-Models/blob/1f51bae35eb862dca4a259016cc31bf1504207f9/docs/project-status.md)
 preserve their original branch and CI states. Local checks, hosted CI, branch
 inclusion, installation, deployment and physical acceptance remain distinct.
+
+## Science audit continuation — November 16, 2026
+
+The [mathematics and science audit](science-audit.md) starts from merged PR #154
+at `40cfbe4`. The preceding constrained-shadow change repairs reversible active
+sets and numerical optimality checks; its [paired record](validation/shadow-kkt.md)
+also preserves the prior-selection regression. The audit's Gaussian identities
+and two-dimensional lighting counterexample are separate numerical experiments.
+The latter remains unresolved; no general two-dimensional light integration or
+physical accuracy qualification is added. Earlier snapshots below remain pinned
+historical records.

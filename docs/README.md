@@ -39,6 +39,8 @@ Knowledge articles and Science scenarios are part of the browser interface. Thei
 
 ## Develop and evaluate
 
+[Science audit](science-audit.md) covers the reconstruction assumptions, derivations and reproducible checks.
+
 - [Architecture](architecture.md): workspaces, data flow, state, persistence and integration boundaries.
 - [Detailed API and geometry contracts](api-reference.md): requests, outputs, units and implementation details.
 - [Development](development.md), [developer tools](developer-tools.md), [contributing](contributing.md): environment, commands and review process.
