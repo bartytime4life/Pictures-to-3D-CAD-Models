@@ -63,3 +63,7 @@ Historical evidence retains its original revision, inputs, failures and limits. 
 Open the application's **OpenSCAD** link for the separate reference workspace, or use [the offline reader](../reference-library/index.html). Its [README](../reference-library/README.md), [handbook](../reference-library/HANDBOOK.md), [OpenSCAD guide](../reference-library/OPENSCAD.md), [cadkit commands](../reference-library/cadkit/README.md) and [build guide](../reference-library/BUILD.md) describe its own tools and checks.
 
 Use the [project brief](../reference-library/templates/PROJECT-BRIEF.md), [capture checklist](../reference-library/templates/CAPTURE-CHECKLIST.md), [independent checks](../reference-library/templates/INDEPENDENT-CHECKS.md) and [print acceptance](../reference-library/templates/PRINT-ACCEPTANCE.md) templates to record a project beyond the browser session.
+
+### Experimental normal derivative
+
+See the [analytic-normal study](finite-analytic-normal-information.md), [error controls](finite-normal-error-control.md) and [oracle conditioning](finite-normal-oracle-conditioning.md) for the experimental normal derivative.

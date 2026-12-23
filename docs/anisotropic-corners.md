@@ -227,3 +227,10 @@ The reported spreads and sharp-resolution estimates were not independently
 qualified as uncertainty bounds. These cases supply no population rate or
 camera qualification. Historical scalar and photo tables in the reference-sheet
 guide retain their original conditions.
+
+### Near-parallel corners
+
+The classifier uses `abs(cross(d1,d2)) < sin(5 degrees)` to identify near-parallel
+lines. Opposite traversal selects the slot-cap path. The half-spacing radius
+is exact for parallel lines. A small taper can pass this heuristic without
+satisfying that geometric assumption.

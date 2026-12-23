@@ -565,3 +565,7 @@ and two-dimensional lighting counterexample are separate numerical experiments.
 The latter remains unresolved; no general two-dimensional light integration or
 physical accuracy qualification is added. Earlier snapshots below remain pinned
 historical records.
+
+## Experimental normal derivative
+
+The [analytic-normal study](finite-analytic-normal-information.md) reports mixed results. Only three of ten trials improved conditional held-out RMS over the fixed-normal baseline.

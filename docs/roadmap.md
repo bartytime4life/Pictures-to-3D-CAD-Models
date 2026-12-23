@@ -176,3 +176,7 @@ designs and resources. These priorities carry no delivery dates or assigned
 owners; proposed guards and algorithms are not current capabilities.
 
 Do not label a release manufacturing-accurate, fully parametric, production-secure, or universally accessible without evidence supporting that specific claim.
+
+### Experimental normal derivative
+
+The [analytic-normal study](finite-analytic-normal-information.md) leaves generalization open. Evaluate improvements on independent observations before changing production fitting.

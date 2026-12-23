@@ -1841,3 +1841,7 @@ build, Python lint, frontend formatting and the new-report formatting passed.
 The [commands, source bindings, exclusions and log hashes](validation/evidence/science-audit-20261116/verification.json)
 retain that scope. This is not a full reference-library, all-browser,
 hosted-CI, installed-runtime or physical qualification.
+
+## Experimental normal derivative
+
+The [frozen replay](validation/finite-analytic-normal-information.md) records 578 comparisons and ten trials. Only three trials improved conditional held-out RMS. The [error-control checks](validation/finite-normal-error-control.md) preserve the earlier failure.

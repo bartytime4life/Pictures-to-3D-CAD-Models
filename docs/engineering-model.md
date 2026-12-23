@@ -340,3 +340,7 @@ coverage. The [initial-fit support repair](validation/fit-support.md) addresses
 the reproduced extrapolation before Gaussian/design reconstruction; it does not
 establish final model adequacy. The optional bounded-height decision above retains its separate,
 user-supplied assumptions.
+
+### Experimental normal derivative
+
+The [analytic-normal study](finite-analytic-normal-information.md) compares fixed and moving normals at a shared cutoff. The results apply to the frozen observations and do not establish physical accuracy.

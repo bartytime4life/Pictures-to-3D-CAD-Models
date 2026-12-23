@@ -111,3 +111,7 @@ were frozen before any new operator or oracle evaluation. They specify
 337 scenes, 3,886 queries, independent source-chord quadrature and supplemental
 positive-area angle differences. Their results must be assessed separately
 from unit contracts and from later archived-data or physical-capture work.
+
+### Experimental normal derivative
+
+The [determinant and global-error correction](finite-normal-error-control.md) follows the original study. Its [417-scene qualification](validation/finite-normal-error-control.md) retains the original failure. See [oracle conditioning](finite-normal-oracle-conditioning.md) for the independent reference limits.

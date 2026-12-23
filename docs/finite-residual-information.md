@@ -261,3 +261,7 @@ An acquisition-matched experiment needs actual source samples, transforms,
 finite kernels, encoding/resampling details and stage bytes. Product adoption
 also needs supported optics/thickness frames, measured-photo checks, bounded
 latency and one accepted boundary preserved through preview and exports.
+
+### Experimental normal derivative
+
+The [analytic-normal study](finite-analytic-normal-information.md) revisits the unstable angle columns with an independent translation-only chord reference. The original finite-difference results remain part of the record.
