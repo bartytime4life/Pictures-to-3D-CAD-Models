@@ -289,7 +289,7 @@ def cmd_openscad(args):
         print(f"build failed: {exc}", file=sys.stderr)
         return 1
     _emit(args, r, [f"PASS: {len(r['checks'])} mesh and geometry checks",
-                   f"OpenSCAD {r['openscad_version']} → {r['output_dir']}",
+                   f"OpenSCAD {r['openscad_version']} → {args.output_dir.absolute()}",
                    "Wrote source.scad, parameters.csv, model.stl, validation-results.csv and build.json.",
                    "Physical fit and printing have not been tested."])
     return 0

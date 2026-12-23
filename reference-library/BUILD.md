@@ -13,15 +13,27 @@ Reading the HTML or the PDF needs no tools: open `index.html` in a browser. The 
 | Plate pipeline and render tests | OpenSCAD (optional; those steps are skipped without it) |
 | Link check, GitHub refresh | Network access |
 
-Install the packages once, from `reference-library/`. `package-lock.json` pins the exact versions; use `npm ci` to reproduce them:
+From the parent repository root, use the supported library-only setup. It creates
+the separate Python environment and installs this library's dependencies:
 
 ```bash
+make setup-library
+cd reference-library
+. .venv/bin/activate
+```
+
+For a standalone copy of the library, run the equivalent setup from its own
+directory:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 npm ci
 ```
 
-```bash
-python3 -m pip install -r requirements.txt
-```
+Keep that environment active for the commands below. The library's
+`package-lock.json` pins its Node packages; `npm ci` reproduces those versions.
 
 If Chrome is not installed, run `npx playwright install chromium`, or set `CAD_REFERENCE_CHROME` to a browser executable.
 
@@ -40,10 +52,10 @@ Run these from `reference-library/`.
 | `make plate` | Render the synthetic plate with OpenSCAD and run its design-rule checks |
 | `make links` | Request every catalog URL and write `tmp/qa/link-check.json` (network) |
 | `make refresh-github` | Update the repository metadata in `sources.json` (network) |
-| `make verify` | Run every automated check and write `verification.json` |
+| `make verify` | Rerun Python/Node tests and the plate pipeline, validate current browser/native receipts, then write `verification.json` |
 | `make dist` | Write `SHA256SUMS` and, in `dist/`, the ZIP named in `library.json` |
-| `make dist-check` | Verify `SHA256SUMS` against the files |
-| `make release` | `build` → `plate` → `test` → `check` → `verify` → `dist` |
+| `make dist-check` | Verify the manifest and the ZIP named in `library.json` against reviewed files |
+| `make release` | `build` → `plate` → `test` → `check` → `verify` → `dist` → `dist-check` |
 | `make clean` | Remove `tmp/` and `examples/output/` |
 
 `make check` retains the default `file://` test of the offline reader. When a
@@ -78,11 +90,17 @@ To run a step directly:
 | `assets/data/calculators.json`, `assets/js/*.js`, `assets/css/*.css`, `assets/photo-workspace.html`, `assets/cad-workspace.html` | Toolkit, Photos workspace, and page interface (inlined into `index.html`) | `make html` |
 | `assets/data/openscad-models.json`, `examples/*.scad` | shared OpenSCAD model parameters and source templates | `make html test check` |
 | `cadkit/*.py` | CLI, examples, Python tests | `make test` |
-| `examples/plate-parameters.csv` | plate render and checks | `make openscad-doctor` | Check the installed OpenSCAD executable and version |
-| `make plate` |
+| `examples/plate-parameters.csv` | plate render and checks | `make plate` |
 | `library.json` | revision label, dates, archive name | `make build dist` |
 
 Never edit generated files by hand: `index.html`, `sources.csv`, `REFERENCES.md`, `GITHUB.md`, `assets/figures/*.svg`, the PDF, and `verification.json`. `SHA256SUMS` and `dist/` are also generated and are not committed.
+
+`make verify` consumes existing browser receipts; it does not run `make check`
+for you. After changing reader inputs, run `make build`, then `make check`, then
+`make verify`. Browser receipts must follow the latest HTML build, and the native
+handoff receipt must match the downloaded sources. Keep the dated release record
+separate from a documentation-only link or source review; do not refresh
+`verification.json` merely to make its date look current.
 
 ## Photo workspace
 
@@ -104,6 +122,25 @@ Folder export uses the browser's [directory picker](https://developer.mozilla.or
 
 
 `scripts/check-photos.mjs` runs in fresh, isolated browser contexts with generated images and writes `tmp/qa/photo-check.json`. It honours `CAD_REFERENCE_BROWSER_TRANSPORT` like the main check, through the same loopback server (`scripts/lib/serve.mjs`). Because browser storage is per origin, a pass over HTTP does not establish that a particular browser saves photos for a `file://` page.
+
+## Reviewing release contents
+
+`make dist` packages only the files in [DIST-FILES.txt](DIST-FILES.txt), including when
+you build from an extracted ZIP without Git. When you add, rename or remove a public
+file, review its contents for personal data and update this list by hand. Use one
+relative path per line in sorted order, with forward slashes and no wildcards.
+Missing inputs and symbolic links stop the build.
+
+Run `make dist` and then `make dist-check` before sharing. The check reads the
+existing ZIP without extracting or rebuilding it. It requires exactly one copy
+of each reviewed file and `SHA256SUMS`, verifies their contents and rejects
+unexpected entries. Share only the archive path printed by a successful check.
+Review changes to listed files too. The inventory controls filenames and cannot
+remove personal information from an edited example.
+
+In an unpacked copy without the ZIP, run `python3 scripts/make-dist.py --check`
+to verify the reviewed files against the local manifest. Both checks work
+without Git.
 
 ## Reproducibility
 

@@ -1,155 +1,130 @@
-# Architecture and API
+# Architecture
 
-Pictures to CAD separates image interpretation from geometric construction. The photo supplies a planar profile. The user supplies a measured width and thickness, then optional design scales and print-planning settings. CadQuery constructs the resulting solid or split solids, which supply both the displayed mesh and the export artifacts.
+Pictures to CAD separates measurements, editable design settings, generated geometry and downstream printing. Browser controls select a requested model; a bounded backend worker constructs the solid; the viewer and export files come from that successful build.
+
+## Workspaces and data flow
 
 ```mermaid
 flowchart LR
-    A[Photo upload] --> B[Validate and normalize image]
-    B --> C[Threshold and trace contours]
-    C --> D[Review outline and holes]
-    D --> E[Enter width and thickness]
-    E --> J[Review design scales and print plan]
-    J --> F[Validate planar profile]
-    F --> G[Bounded CadQuery conversion]
-    G --> H[Mesh for 3D preview]
-    G --> I[STEP · STL · 3MF · DXF · SCAD · parts ZIP · recipe]
-    I --> K[Bambu Studio or PrusaSlicer handoff]
+    P[Photo] --> T[Trace API: outline and holes]
+    T --> W[Flat-part workspace]
+    W --> M[Review source scale and thickness]
+    M --> D[Editable design and process plan]
+    D --> B[Build API and isolated CAD worker]
+    B --> V[Current mesh and fit results]
+    B --> E[Geometry, recipe and handoff ZIPs]
+    E --> S[Native slicer: review settings and slice]
+    J[Project library or recipe JSON] -->|Restore outline and settings| W
+    D -->|Save snapshot or download| J
+    A[Shape designer and CAD worker] --> W
+    L[Photo library] --> T
+    L --> I[Image inspection]
+    I --> T
+    I --> R
+    L --> R[Relief workspace and mesh worker]
+    K[Knowledge and Science lab] --> M
 ```
 
-## Components
+The hash router defaults to Start (`#start`) for empty or unknown routes and exposes Shape designer (`#designer`), Flat part (`#workbench`), Relief (`#relief`), Photo library (`#library`), Image inspection (`#image`), Knowledge (`#knowledge`), Science lab (`#science`) and Creative tools (`#creative`). Explicit `#workbench?open=photo`, `open=projects`, and `open=sample` intents defer until the workspace is active and idle, then are consumed without replacing the current draft merely by navigating. OpenSCAD links to the separately served companion library. Visited studio state is retained in memory during in-page navigation; this is not automatic disk persistence.
 
-| Component | Responsibility |
-| --- | --- |
-| React and TypeScript | Workflow state, measured inputs, revision tracking, recovery, and export controls |
-| Three.js / React Three Fiber | Interactive inspection of the actual generated mesh |
-| FastAPI | Input validation, request handling, artifact delivery, static frontend and published companion serving |
-| Pillow | Image decoding and orientation normalization |
-| OpenCV | Thresholding, contours, hierarchy, and outline approximation |
-| Shapely | Planar-profile validity checks before invoking the solid kernel |
-| CadQuery / OpenCascade | Solid construction, topology checks, tessellation, and CAD exports |
-| Optional local Ollama | Text advice and validated trace/design/print-setting proposals for explicit user review |
+Image inspection (`ImageStudio.tsx`, `imageAnalysis.ts`) samples explicitly chosen
+files in browser memory, computes bounded region statistics and pixel differences,
+and exports a JSON receipt. It has no analysis API or model dependency. Its original
+file handoff reuses the photo-library transport into Flat part or Relief. Sampling
+does not alter the CAD source or establish its scale; see [the method and limits](image-inspection.md).
 
-The application does not call a paid or external inference service. Its optional assistant connects to Ollama through an HTTP loopback address on the backend host. It receives text context, including measured and built dimensions, but not the photograph, outline vertices, or mesh. An uploaded photograph still reaches the Python backend for tracing, which may run on the user's machine or on a cloud host.
+## Component map
 
-## Geometry conventions
+| Area                       | Main source                                                                | Responsibility                                                                   |
+| -------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Application routing        | `frontend/src/main.tsx`                                                    | Select and retain visited workspaces                                             |
+| Flat-part orchestration    | `frontend/src/App.tsx`                                                     | Trace/build requests, measurements, revisions, import/export and recovery        |
+| Flat-part snapshots        | `ProjectLibrary.tsx`, `projectLibrary.ts`, `projectRecipe.ts`              | Browser-local recipes and print logs, shared recipe downloads and restore flow   |
+| Shape designer             | `ShapeStudio.tsx`, `backend/shapes.py`, `backend/shape_worker.py`          | Common-shape editing, exact solid construction and outline handoff               |
+| Design and process editing | `QuickEdit.tsx`, `PrintSettings.tsx`, `PrintPreparation.tsx`, `design.ts`  | Commit validated settings, inspect printer bounds and carry process notes        |
+| Settings history           | `designHistory.ts`                                                         | Bounded snapshots of design settings; no export-file ownership                   |
+| Geometry visualization     | `ModelViewer.tsx`, `plateInspection.ts`                                    | Camera/mesh inspection and top-down projection; no mutation of exported geometry |
+| Photo cutout               | `BackgroundRemoval.tsx`, `background.ts`                                   | Browser-local outline clipping and transparent PNG generation                    |
+| Learning tools             | `KnowledgeStudio.tsx`, `ScienceStudio.tsx`, `science.ts`                   | Searchable guidance, local notebooks and explicit numerical scenarios            |
+| Local documentation        | `backend/documentation.py`                                                 | Read-only allowlisted Markdown guides, checksums and downloads                   |
+| HTTP service               | `backend/app.py`, `backend/models.py`                                      | Bounded request contracts, job lifecycle, controlled downloads and local bridges |
+| CAD construction           | `backend/worker.py`                                                        | Scale profile, prepare/split, construct CadQuery solids and export artifacts     |
+| Fit planning               | `backend/printing.py`, `backend/placement.py`, `backend/curve_envelope.py` | Resolve catalog bounds and test per-piece containment                            |
+| Slicer handoff             | `backend/slicer_handoff.py`, `backend/slicers.py`                          | Neutral packages, planning notes, hashes and optional fixed-program launch       |
+| Relief and photo library   | `backend/relief.py`, `backend/library.py`, associated workers              | Separate image/mesh and persistent-photo workflows                               |
+| Setup status               | `StartStudio.tsx`, `runtimeStatus.ts`, `backend/runtime_status.py` | Task entry and validated, read-only runtime metadata with optional local AI checks |
+| Creative tools             | `CreativeStudio.tsx`, `backend/creative.py`, `backend/assistant.py`        | Registered text tools and the shared local Ollama connection                     |
 
-Traced points use image pixel coordinates, with the image's vertical coordinate increasing downward. Pixel *i* spans *i* to *i* + 1, so the image spans 0 to its pixel width. Outlines follow the outer edges of boundary pixels: a part covering pixel columns 50–450 spans 50 to 451, and a hole follows the edges of the material around it. Conversion translates and scales the profile into a centered XY model plane, then extrudes along Z. The measured scale is the entered reference width divided by the traced profile's horizontal span. An explicit XY design percentage multiplies that scale; a separate thickness percentage multiplies the entered thickness. Design choices do not overwrite the source measurements.
+The [detailed API and geometry contracts](api-reference.md) describe request fields, geometry conventions, algorithms and HTTP responses. The [research index](research-index.md) links developer-only numerical APIs and archived experiments; their existence does not imply a browser feature or automatic tracing step.
 
-All geometry is stored internally in millimeters. The entered thickness is independent of image scale. Changing display units must convert the entered values rather than reinterpret the same number in another unit.
+## Geometry and plan boundaries
 
-The pipeline preserves supported through-hole boundaries. It cannot infer whether a dark patch represents a hole, a marking, or surface relief; the user must review the trace.
+Image coordinates use the working photo's pixel frame. The worker translates the source about its center, scales into millimeters and reverses image Y to construct the CAD XY plane. Measured reference width and thickness remain recipe inputs; design percentages determine the requested output size.
 
-Geometry detail is a geometric approximation applied to the scaled profile. `original` retains it; `draft`, `balanced`, and `fine` use simplification tolerances of 0.5, 0.25, and 0.1 times the selected nozzle diameter in millimeters, respectively. The simplification preserves topology and checks that every hole remains. The modes can still change small features and must be inspected; they do not recover image information, measure minimum wall thickness, or prove printability. The original trace remains the recipe's source profile.
+Accepted fitted profiles can preserve line/arc/circle geometry. Other profiles become polygon extrusions. Detail reduction is a bounded geometric simplification tied to nozzle size, not recovered photo detail. Splits produce real solids with straight cut faces; combined files preserve assembly coordinates and individual files normalize their own XY origin.
 
-Split mode makes actual solids with straight XY cuts. The default preview and combined STEP/STL/3MF keep those solids in their assembled positions. A separated inspection view displays the actual per-part meshes with temporary offsets; it does not change exported coordinates or claim a print-bed layout. Per-part exports translate each piece to a local XY origin and record the assembly offset in the bundle manifest. The program does not introduce alignment pins, joints, kerf compensation, or assembly tolerances.
+Printer fit resolves the selected profile and checks each flat piece independently. Supported rectangular placement uses a continuous-angle search; fitted outlines use conservative bounds and retain unknown states when an enclosure is inconclusive. A positive result supplies a suggested counterclockwise XY angle. Bed inspection independently projects the preview mesh at the user's selected angle; that view never changes the saved fit result or file orientation.
 
-3MF Core packages use millimetres and separate indexed mesh objects for split solids. Each mesh is checked for finite coordinates, nondegenerate triangles, closed oriented edges and positive volume. Slicer handoff ZIPs carry this geometry, STL alternatives, the recipe, printer/material planning notes, instructions and payload hashes. They do not contain native slicing presets or machine instructions.
+Process settings are `layer_height_mm`, `wall_count`, `infill_percent`, `supports` and `adhesion`. Backend and frontend validate ranges; layer height cannot exceed the nozzle. Older recipes get defaults. The worker writes the plan into the design recipe and each handoff's hash-verified `process-plan.json`. No native process preset, support geometry, slicing action or G-code is generated.
 
-OpenSCAD source serializes the final prepared/split polygons as numeric points and hole paths, then extrudes the effective built thickness. Default source values reproduce the assembly. An additional XY scale and a piece selector support downstream edits; those changes do not feed back into the workbench recipe or bed-fit calculation. OpenSCAD is only needed to render the source, not to produce it. The source contains no user-provided code or project-name interpolation and does not claim recovered constraints or feature history.
+## Revision and asynchronous work
 
-Printer fit compares actual geometric bounds with the user-selected usable bed volume and checks the original and 90° XY orientations. This is a bounds check, not slicing, build-plate packing, support generation, material simulation, or G-code generation. Color/material choices are approximate preview and recipe/planning metadata; STL carries no color.
+Every geometry-affecting or saved-plan edit invalidates the current build revision. Successful builds install only when the requested sequence and revision still match. Superseded jobs are released. Downloads verify the model ID and revision after the response arrives, so a file cannot silently belong to an earlier edited state.
 
-Known catalog printers resolve their bed geometry from the selected nozzle's source profile; the backend does not trust stale client-supplied dimensions for a known match. Missing profiles, several matching profiles that describe different beds, nonrectangular beds, and excluded bed areas produce an unknown-placement result instead of a rectangular-fit guarantee. Custom mode uses the user's rectangular volume. Unsupported hardware facts remain unknown.
+Project import validates and builds the replacement before installing it. A failed import preserves the user's current work. Undo/redo restores settings and requires a fresh build rather than assuming an old job still exists. Source-context changes clear design history where required.
 
-## API overview
+Project library keeps unsaved form patches in a bounded tab-local cache tied to snapshot identity. Form saves clear only matching submitted fields, so an older save cannot discard newer edits or the other form. Reload clears these unsaved patches.
 
-Use the running server's `/docs` page for the exact generated request schemas and validation constraints.
+Project library stores Flat part recipes and per-snapshot metadata in IndexedDB. Saving compares recipes with the same name and reuses an identical entry. Print attempts append to the selected snapshot and update its status in the same transaction. Opening a snapshot uses the normal recipe restore flow and generates a fresh CAD job. See the [snapshot workflow](workflows.md#save-snapshots-and-record-prints).
 
-### `GET /api/health`
+Background removal binds its request and object URL to the current trace, aborts obsolete image work and revokes owned URLs. The cutout is independent of CAD geometry. The optional assistant uses validated proposals that require explicit Apply; stale context blocks application.
 
-Returns API health information. A successful health response establishes service availability, not that a conversion, export, or browser interaction has passed.
+## Storage and service scope
 
-### `POST /api/trace`
+| Data                                        | Lifetime and location                                               |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| Current workspace inputs and design history | Browser memory for the current page                                 |
+| Flat-part snapshots and print history       | Browser IndexedDB for the current profile and origin                |
+| Flat-part/relief generated job artifacts    | Backend temporary job directory; normally expire after one hour     |
+| Downloaded geometry, recipes and ZIPs       | User-selected browser download location                             |
+| Retained native handoff copy                | Backend handoff directory, independent of temporary CAD job cleanup |
+| Photo library                               | Separate backend library store and configured original paths        |
+| Knowledge notes and saved Science scenarios | Browser-profile/origin storage with separate export controls        |
 
-A multipart request includes:
+The default server is a local, single-user service with no general multi-user account boundary. Same-origin JSON and loopback gates constrain native program opening and filesystem-sensitive library actions; they do not make the whole service a public authenticated deployment. See [privacy and security](privacy-security.md).
 
-| Field | Meaning |
-| --- | --- |
-| `file` | PNG, JPEG, or WebP upload; a multi-picture (MPO) camera JPEG uses its primary image |
-| `threshold` | Intensity cutoff, or `-1` for automatic selection |
-| `inverted` | Switch from the default dark-foreground interpretation |
-| `detail` | `coarse`, `standard`, or `fine` contour approximation |
+## Setup checks
 
-The response contains a normalized display image, its dimensions, the traced outer boundary and holes, the bounding box, the chosen threshold, and any relevant warnings.
+`GET /api/runtime` runs stdlib-only environment/package/asset checks off the API event loop and sends `Cache-Control: no-store`. The optional Ollama check reads only bounded loopback metadata under a shared 1.5-second budget, with no inference or download. Reports omit paths, endpoint configuration and model names. The browser validates the entire response before presenting readiness and cancels hidden requests. `make doctor` exposes the same report before the API can start, adding development-tool checks and next-step commands.
 
-The normalized image and trace share the same coordinate system. This avoids using uncorrected EXIF orientation for one while displaying the other differently.
+`backend/build_info.py` freezes a bounded backend source snapshot at process startup. Health, runtime and doctor expose only validated revision, checkout-state and source-fingerprint fields. Vite embeds one frontend input identity and emits a matching bounded manifest; the runtime reads that manifest without Git or source scans on requests. The Start setup details compare the loaded production browser fingerprint with the interface on disk. Missing or malformed optional metadata never changes core readiness, and live development avoids production reload guidance. These are diagnostic snapshots rather than loaded-byte or output-integrity attestations.
 
-### `POST /api/build`
+## API groups
 
-A JSON request contains the reviewed `profile`, measured `width_mm` and `thickness_mm`, project `name`, a client `revision` identifier, and optional `design` settings. Design settings include XY/thickness percentages, appearance, material, relative detail, nozzle size, output mode and split grid, and printer/usable-volume choices.
+| Group              | Representative routes                                                     |
+| ------------------ | ------------------------------------------------------------------------- |
+| Health and catalog | `GET /api/health`, `GET /api/printers`                                    |
+| Flat parts         | `POST /api/trace`, `POST /api/build`                                      |
+| Shape designer     | `POST /api/designer/build`                                                |
+| Generated files    | `GET /api/download/{job_id}/{kind}`, `DELETE /api/models/{job_id}`        |
+| Slicer bridge      | `GET /api/slicers`, `POST /api/models/{job_id}/slicer/{program_id}`       |
+| Relief             | `POST /api/relief`, `GET /api/relief/depth`, `POST /api/relief/calibrate` |
+| Blender bridge     | `GET /api/blender`, `POST /api/models/{job_id}/blender`                   |
+| Photo library      | `/api/library` plus documented browse/upload/index/search/detail routes   |
+| Optional assistant | `GET /api/assistant/status`, `POST /api/assistant/chat`                   |
+| Creative tools     | `GET /api/creative/tools`, `POST /api/creative/run`                       |
+| Local guides       | `GET /api/docs`, `GET /api/docs/{slug}`, `GET /api/docs/{slug}/download`  |
 
-The response contains a build identifier, matching revision, resulting dimensions, volume, hole count, mesh vertices and triangles, effective design settings, part metadata and geometric fit results, download links, and warnings. The client must only present a build as current if its revision matches the settings still shown in the interface. Each part reports its actual dimensions, volume, and fit status.
+Image inspection runs in the browser. The Project library uses the build API when a user reopens a snapshot.
 
-The profile is validated at the API boundary even when it originated in this app's trace endpoint. A client-supplied polygon is not trusted merely because it has the expected JSON shape.
+Only fixed download kinds and registered native-program IDs are accepted. Launcher commands use fixed argument arrays with `shell=False`; the browser cannot supply a command or post-processing script. A successful launch response is `launch_requested`, not confirmation of import, slicing or printing.
 
-### Export downloads
+## Verify a change
 
-`GET /api/download/{job_id}/{kind}` returns an artifact for `kind` equal to `step`, `stl`, `3mf`, `dxf`, `scad`, `project`, `parts`, `bambu`, or `prusa`. The parts artifact is a ZIP of separate STEP/STL/3MF files and a manifest. The `bambu` and `prusa` artifacts are tailored handoff ZIPs. Successful builds provide those links explicitly. Do not construct arbitrary filesystem paths from project names or user-provided extensions.
+Use focused Python tests for schema, geometry, job lifecycle and handoff contracts; pure TypeScript tests for math/history; frontend typecheck and production build; then browser tests for real interaction, download freshness and accessibility. Run native import or physical print checks only as separate explicit activities. See [development](development.md), [validation](validation.md) and [contributing](contributing.md).
 
-`DELETE /api/models/{job_id}` removes the generated model directory. It is an API capability; it is not a promise that the interface exposes a model-management screen. Deleting server artifacts does not delete copies already downloaded.
+## Creative tool extension boundary
 
-`DELETE /api/models` clears all completed temporary models and reports the number removed. It rejects the request with 409 while a CAD build is active. This is a global operation in the single-user service, not a per-account deletion request.
+The typed `studioCatalog.ts` supplies shared route metadata. `CreativeStudio.tsx` discovers bounded text tools from `backend/creative.py`; both it and the CAD assistant run through the same local-model gate and cancellation-safe inference slot. See the [extension guide](creative-tools.md) and [architecture decision](adr-local-creative-tools.md).
 
-### Optional local slicer opening
-
-`GET /api/slicers` checks fixed executable names or server-configured paths without executing them. It reports target releases, executable availability and whether direct opening is enabled; installed versions remain unchecked.
-
-`POST /api/models/{job_id}/slicer/{program_id}` accepts an empty JSON object for `bambu` or `prusa`. With `PICAD_ENABLE_SLICER_LAUNCH=1`, a loopback caller/host and matching Origin, it retains a copy of the generated 3MF and requests GUI opening using a fixed argument list without a shell. The API accepts neither executable paths nor arbitrary arguments. The response is HTTP 202 with `launch_requested`, not proof of import. A per-process lock and two-second cooldown bound launch attempts; request cancellation keeps the lock until the worker completes.
-
-Copies under `.local/slicer-handoffs/` (or `PICAD_SLICER_HANDOFF_DIR`) outlive temporary model expiry and deletion and remain until manually removed. This workflow does not slice or send anything to a printer. See [slicer setup and limits](slicers.md).
-
-### Optional local assistant
-
-`GET /api/assistant/status` reports whether the local Ollama server responds, the available local models, a provisional recommended model, and setup guidance. Server availability alone does not prove that a model can produce a useful answer.
-
-`POST /api/assistant/chat` accepts `model`, `question`, and a bounded `context` containing trace settings, optional measured dimensions and hole count, presence flags, warnings, design/print choices, and dimensions of available built geometry and parts. It returns `model`, `answer`, a nullable `proposal`, `warnings`, and `elapsed_seconds`.
-
-Proposals may contain supported trace controls and design/print settings, including explicit XY/thickness design percentages. They cannot replace the measured source width or thickness. The server requests structured output and independently validates it; response text does not execute actions. Invalid proposals are discarded with a warning. The browser previews proposals, requires an explicit application, rejects proposals for an outdated project, and offers undo. Geometry-affecting changes invalidate the existing CAD result and require review and a new build before export. Undo before any build from the suggestion keeps the existing model current, because the restored settings are the ones it was built from. Undo after building an AI suggestion restores prior settings and their previously current mesh for comparison, or clears the preview if none existed; exports remain stale until rebuilt because those server artifacts may already have been released.
-
-There is no image, outline, or mesh payload, model-download endpoint, generated-code execution, or cloud fallback. Ollama must already have the selected local model installed. See [local AI setup and controls](ollama.md).
-
-The status endpoint returns HTTP 200 with `running: false` when Ollama is unavailable. Chat failures use 503 for an unavailable service, 409 for an unavailable or unsupported model, 429 for a busy assistant, 504 for a timeout, and 502 for an unusable upstream response. Cloud names and remote-model metadata are rejected; a model is checked again before inference. Generated prose still requires human review.
-
-### `GET /api/printers`
-
-Returns the bundled, versioned printer catalog with source metadata, grouped models, nozzle-specific profiles, and known/unknown feature facts. The endpoint reads local data rather than querying a hosted printer service. See [catalog provenance and contract](printer-catalog.md) for how profile inheritance, bed shape, exclusions, and unknown hardware capabilities are represented.
-
-### Published companion library
-
-`GET /reference-library/index.html` serves the offline handbook and browser workspaces; `#cad` selects OpenSCAD. The app opens this link in a separate tab to preserve its current project and temporary exports. This route mirrors the companion browser-test server's explicit reader-file allowlist, including the bundled synthetic examples and published handbook PDF. Both check real filesystem containment so an allowlisted symlink cannot escape the library. Personal builds under `output/`, scratch reports, dependencies, scripts, and environment files are excluded. The Vite development proxy forwards the same path to the API service.
-
-### Limits and errors
-
-| Boundary | Current limit |
-| --- | --- |
-| Encoded upload | 10 MiB |
-| Decoded image | 16 million pixels; at least 16 pixels per side |
-| Normalized image | Longest side at most 1400 pixels |
-| Planar profile | At most 2000 vertices in total and 32 holes |
-| Scaled width and height | 0.1–2000 mm each |
-| Thickness | 0.1–500 mm |
-| Image tracing | One concurrent trace per API process |
-| CAD work | One concurrent build per API process; 60-second worker timeout |
-| Stored models | At most 20 model directories in the job directory (`PICTURES_CAD_JOB_DIR`); one-hour expiry |
-| Design percentages | 10–400% XY and thickness; resulting CAD dimensions must remain within the geometry bounds above |
-| Split grid and solids | 1–4 rows/columns; at most 8 cells and 8 connected pieces |
-| Assistant question/context | 1600-character question; up to 8 warnings of 300 characters each |
-| Assistant inference | One concurrent request; 120-second chat timeout plus short model checks; 2 MiB upstream response cap |
-
-Do not increase the web server worker count as a substitute for a job queue: the concurrency locks are per process, while the capacity count covers every model directory on disk, including those of other processes sharing the job directory. The supplied startup runs a single API process.
-
-Errors use a JSON `detail` string. Invalid inputs commonly return 422, oversized requests 413, busy or full-capacity responses 429, deletion conflicting with an active build 409, and CAD timeouts 504. Missing artifacts return 404; an artifact found at access time but already expired returns 410. A background cleanup may already have removed an expired artifact, so expired links may also appear missing.
-
-The interface saves recipes identifying `format: "pictures-to-cad"` and `version: 2`, with `name`, source `profile`, measured `width_mm` and `thickness_mm`, and `design`. The server's artifact recipe also includes units and provenance text. Version 1 recipes remain importable with default design settings; legacy API build requests omitting `design` still receive a version 1 recipe. The source photograph is not embedded.
-
-## Revision and failure behavior
-
-The workbench treats a successful model as a result of a particular set of inputs. Editing those inputs marks the result outdated. A failed or late response must not silently replace the current revision or make an old artifact appear current.
-
-User inputs remain available after recoverable failures. A previous successful model may remain visible for comparison, but export controls must distinguish it from a successful rebuild of the new settings.
-
-The geometry process has bounded execution and concurrency. A timed-out worker is terminated, and failed build directories are removed. See the implementation and [validation results](validation.md) for the exact checks exercised.
-
-## Deployment boundary
-
-The included runtime is a single-user application. It does not implement account authentication, per-user authorization, shared project storage, collaborative editing, a durable job queue, or a billing service. Those capabilities require an explicit design and implementation before a public multi-user deployment.
+The shape designer uses `backend/shapes.py` for bounded inputs and the isolated `backend/shape_worker.py` for exact constructive solid operations. It recovers the planar boundary and reuses the measured-profile exporter; the UI serializes automatic rebuilds and rejects obsolete results.

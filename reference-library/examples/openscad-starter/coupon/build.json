@@ -7,7 +7,7 @@
   "model_revision_sha256": "6e06ab57bc5a759cef9b346eb13e21ab77eb3a190719735365a8391435f0fad4",
   "cadkit_version": "1.0.0",
   "openscad_version": "2021.01",
-  "output_dir": "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/coupon",
+  "output_dir": ".",
   "parameters": {
     "pin_diameter": {
       "parameter_id": "pin_diameter",
@@ -124,24 +124,24 @@
     "validation-results.csv": "c74ff9c363d28a0969581c47f6b6eb32218aa3cf1d60ead617812e1f83af15c2"
   },
   "command": [
-    "/usr/bin/openscad",
+    "openscad",
     "-o",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-gmchq6cv/result/.model-0fzbzki4.stl",
+    "model.stl",
     "--export-format",
     "binstl",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-gmchq6cv/result/source.scad"
+    "source.scad"
   ],
   "preview_command": [
-    "/usr/bin/openscad",
+    "openscad",
     "-o",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-gmchq6cv/result/preview.png",
+    "preview.png",
     "--render",
     "--autocenter",
     "--viewall",
     "--imgsize=1200,800",
-    "/home/bartytime/Documents/ChatGPT/3D & CAD/reference-library/examples/openscad-starter/.cadkit-build-gmchq6cv/result/source.scad"
+    "source.scad"
   ],
-  "command_path_note": "Commands record temporary build paths; files were moved together into output_dir after passing checks.",
+  "command_path_note": "Commands use standard tool names and paths relative to build.json. Temporary files are shown by their final names.",
   "warnings": [],
   "mesh": {
     "triangles": 560,

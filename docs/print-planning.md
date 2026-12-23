@@ -1,8 +1,16 @@
 # Print planning and user control
 
+[Documentation index](README.md) · [Guided workbench review](validation/guided-workbench.md)
+
 Printer presets provide a starting point for checking whether a model fits a
 build volume. They do not replace a slicer or establish that a particular
 material, orientation, or model will print successfully.
+
+Open **Design & print** to choose size changes, output and printer settings.
+The next-step guide opens these controls when a design value needs correction.
+**Ready to review your model** means that a current CAD build exists, even when
+printer fit is unknown or a part exceeds the selected volume. Inspect that
+separate fit result here before moving to your slicer.
 
 ## Printer catalog and checked examples
 
@@ -33,12 +41,51 @@ nominal machine volume because of clips, excluded areas, or the user's setup.
 An application edge margin is a planning allowance, not a manufacturer
 specification; display its value and let the user change it.
 
-For this workbench's flat parts, a basic fit check compares the extruded solid's
-XY bounds with the usable bed rectangle and its thickness with the usable Z
-height. A 90-degree in-plane rotation exchanges X and Y. If only those two
-orientations are checked, report that limitation. A bounding-box test does not
-account for a brim, raft, skirt, supports, purge structures, toolhead clearance,
-or a slicer's placement rules.
+For this workbench's flat parts, the fit check compares thickness with usable Z
+height, subtracts the selected margin from both edges of each bed axis, and
+searches every in-plane rotation of each built polygon. It preserves familiar
+0° or 90° placements when they work. Otherwise it finds a feasible angle from
+the outline's convex hull and analytic trigonometric crossings, including
+placements between fixed angular steps. Holes and concavities do not change
+the directional extents needed for containment in a clear rectangle.
+
+For example, a 125 × 10 mm bar exceeds a 100 × 100 mm usable square in either
+axis orientation, but at 45° its footprint is approximately 95.46 × 95.46 mm.
+The old two-orientation check rejected it; the continuous-angle check finds a
+placement without scaling or splitting the measured part. The solver finds a
+feasible placement; it does not claim a globally optimal clearance or plate packing.
+
+Open the per-piece result to inspect the approximate counterclockwise turn
+about model Z and its footprint in millimeters. The full-precision angle,
+footprint and geometry basis are preserved in parts and slicer handoff manifests.
+These are placement suggestions: exported STEP, STL and 3MF geometry retains
+its original orientation. Apply the turn, translate onto the plate, and verify
+it in your slicer. Displayed numbers are rounded; close fits need extra care.
+
+Fitted arcs and circles first use the exact solid's enclosing rectangle. If it
+does not fit, a conservative outer polygon is constructed from analytic curve
+supports in 256 directions. Its supporting half-planes enclose the whole curved
+outline, including points between directions; it is not an inscribed sample.
+The continuous-angle solver searches rotations of this outer polygon. A positive
+result contains the actual solid. The per-piece disclosure labels this basis
+and its conservative footprint. A failed outer-bound test remains **unknown**:
+the actual curved outline might fit where its conservative enclosure does not.
+
+For example, a 125 × 20 mm capsule with 10 mm end radii has a 94.25 mm square
+footprint at 45°, fitting a 100 mm usable square. Its enclosing 125 × 20 mm
+rectangle cannot fit that bed. This check recognizes the curved placement while
+keeping the exact arcs, size and export orientation. It does not enable curved
+split proposals. A rotated copy of the CAD solid independently confirms new
+curve placements. Dimensions and this confirmation use analytic CAD bounds,
+excluding cached mesh deflection, so meshing does not change the reported size.
+Polygon
+results use the actual built outline after simplification or splitting. Shaped,
+excluded and ambiguous catalog beds remain unverified.
+
+This check does not account for a brim, raft, skirt, supports, purge structures,
+toolhead clearance, or a slicer's placement rules. The 0.000001 mm comparison
+tolerance accommodates floating-point arithmetic; it is not a physical allowance
+or an accuracy estimate. See [algorithm derivation and sources](research.md#continuous-angle-rectangular-placement).
 
 Prefer “Fits these geometric bounds” to “Ready to print.” A model that exceeds a
 printer preset can still be valid CAD; choosing another printer or changing the
@@ -87,6 +134,11 @@ Four different quantities need different labels:
    nozzle diameter. It is an explanatory ratio, not a slicer simulation: actual
    extrusion widths can differ from the nozzle diameter.
 
+These detail tolerances apply to polygon output. A fitted single-piece outline
+keeps its analytic lines, arcs and circles and reports that detail simplification
+was skipped. Explicitly selecting split output uses the traced polygon, where
+the selected detail mode does apply.
+
 For example, a 0.3 mm measured feature is 0.75 nozzle diameters with a 0.4 mm
 nozzle; a 0.8 mm feature is two nozzle diameters. As a conservative review
 heuristic, flag sub-nozzle details for slicer inspection and ask the user to
@@ -130,20 +182,58 @@ are actually evaluated, describe any “optimization” as a specific operation:
 for example, choosing between the checked orientations or reducing the number
 of straight-cut pieces that fit the selected geometric bounds.
 
+### Suggested split plans
+
+After a built polygon exceeds the selected rectangular bed, **Design & print**
+searches the supported straight-cut grids and offers the one with the fewest
+fitting pieces. It considers all eleven nontrivial combinations of 1–4 columns
+and 1–4 rows with at most 8 cells. It clips the actual outline, counts connected
+pieces rather than empty cells, checks area preservation, and tests every piece
+with the continuous-angle placement solver. Plans producing more than 8 pieces
+are unsupported. Ties prefer fewer cut lines, then fewer rows, then fewer columns (two columns in
+one row are preferred to one column in two rows).
+
+For example, a 250 × 80 mm plate on a 140 × 100 mm usable bed can be cut into
+two 125 × 80 mm pieces. An L-shaped 100 × 100 mm outline with 10 mm arms can
+produce three pieces from a 2 × 2 grid on a 50 × 50 mm usable bed: the fourth
+cell is empty. A long narrow piece may fit its cell only after an XY turn.
+
+The proposal does not generate or export parts. **Use suggested split** sets
+Output, Columns and Rows, invalidates the previous fit and exports, and keeps
+measured dimensions unchanged. Select **Update model** to generate and inspect
+the actual solids, cut locations and exports. The ordinary Output, Columns and
+Rows controls remain editable. Changing the source, scale, bed or other build
+settings hides an old suggestion until a fresh build. Saved recipes and slicer
+manifests describe the built or explicitly selected settings, not unapplied
+proposals.
+
+Single-piece fitted curves and unverified shaped, excluded or ambiguous beds
+do not receive polygon split suggestions. Splitting cannot correct excessive
+thickness or a margin that leaves no usable bed. If no supported grid fits,
+the workbench explains that search limit. A geometry-library (GEOS) failure checking
+a grid is reported as an incomplete search, without discarding the original build.
+A grid whose clipped pieces are invalid or do not preserve the outline's area is
+skipped like an unsupported grid.
+
+This minimizes piece count within the supported grids. It does not find arbitrary
+cut paths, preserve structural strength, add joinery, compensate kerf, or arrange
+several pieces on one plate. Each proposed piece still needs a successful CAD
+build and review in the slicer. See [the search derivation](research.md#bounded-split-plan-search)
+and [validation](validation/split-plans.md).
+
 ## Reviewed changes and undo
 
-The assistant should present a concise explanation and a before/after proposal
+The assistant presents an explanation and a before/after proposal
 for geometry, appearance, material, trace detail, printer selection, or a split
 plan. A proposal is tied to the project state it analyzed. If the user edits the
 project before applying it, require a fresh proposal rather than applying stale
 assumptions.
 
-Applying a proposal should be one deliberate action with an undo snapshot of
+Applying a proposal is one deliberate action with an undo snapshot of
 all settings it changes. Geometry changes invalidate previous builds and
-exports until the model is rebuilt. Appearance or planning metadata should not
-silently alter dimensions. Undo should restore the prior settings and clearly
-indicate whether rebuilding is needed. A failed suggestion must leave the
-normal manual controls usable.
+exports until the model is rebuilt. Appearance or planning metadata does not
+silently alter dimensions. Undo restores the prior settings and reports whether
+rebuilding is needed. A failed suggestion leaves the normal manual controls usable.
 
 [a1]: https://github.com/SoftFever/OrcaSlicer/blob/f55615d7488fe570942f5e25548b8ab9b30778d0/resources/profiles/BBL/machine/Bambu%20Lab%20A1%200.4%20nozzle.json
 [a1-common]: https://github.com/SoftFever/OrcaSlicer/blob/f55615d7488fe570942f5e25548b8ab9b30778d0/resources/profiles/BBL/machine/fdm_bbl_3dp_001_common.json
@@ -156,8 +246,16 @@ normal manual controls usable.
 
 ## Current interface
 
-[Design and print controls](images/design-print.png) keep source measurements separate from design scales and show the selected printer's limits. The [separated-pieces view](images/separated-pieces.png) displays real exported geometry with inspection-only spacing. [Mobile controls](images/design-print-mobile.png) use the same settings and explicit review flow.
+**Quick edit** sets target width and thickness without changing the source measurements. XY proportions remain linked. Undo and Redo restore design settings; a new build is needed to export a restored version. **Prepare for slicing** holds the process plan, current per-piece bed inspection and handoff action. **Printer & split settings** opens the detailed printer, nozzle, bounds, margin and splitting controls.
 
-## Continue in Bambu Studio or PrusaSlicer
+The process plan accepts layer height from 0.05 to 1.2 mm, no greater than the nozzle; 1–12 walls; 0–100% infill; supports set to none, build plate only or everywhere; and adhesion set to none, brim or raft. **Quick prototype**, **Everyday** and **Fine surface** provide editable starting points. Rebuilding saves the selected values with the current recipe and slicer package. They do not create walls, infill, supports, adhesion geometry or G-code here.
 
-The export dialog hands the current built geometry and printer/material plan to either slicer through a [3MF handoff package](slicers.md). Split pieces remain separate files for deliberate arrangement. Planning choices from this workbench do not become native printer or filament presets; choose those inside the slicer and verify placement and layer preview there. No toolpaths or print commands are generated by the handoff.
+The bed view projects the selected piece's mesh. Change **Preview turn**, toggle grid, margin or dimensions, or reset the view without changing saved fit results, printer settings or exported coordinates. A mesh fitting the displayed rectangle does not resolve unknown bed exclusions or replace the backend's geometric fit check. See [the science and boundaries](science.md#bed-containment-and-orientation).
+
+The recorded [design and print controls](images/design-print.png), [separated-pieces view](images/separated-pieces.png) and [mobile controls](images/design-print-mobile.png) document earlier interface revisions. See [guided workbench](validation/guided-workbench.md) for that revision's guidance and export grouping. These historical screenshots do not establish browser verification of later controls.
+
+## Continue in a slicer
+
+The export dialog hands the current built geometry and printer/material/process plan to Bambu Studio, PrusaSlicer, QIDI Studio, OrcaSlicer or UltiMaker Cura through a [3MF handoff package](slicers.md). Split pieces remain separate files for deliberate arrangement. Planning choices do not become native presets; enter and review the included process notes inside the slicer and verify placement and layer preview there. No toolpaths or print commands are generated by the handoff.
+
+Save the Flat part snapshot used for the handoff to associate it with a print attempt. Record the date, outcome and relevant notes in **Project library**. Save the reviewed native slicer project in the slicer if you need to reproduce its settings. See [snapshot and print history](workflows.md#save-snapshots-and-record-prints).

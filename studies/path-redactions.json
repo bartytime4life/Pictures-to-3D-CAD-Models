@@ -1,0 +1,211 @@
+{
+  "scope": "Historical evidence with local workstation paths and hostnames removed. The original run hashes describe execution. Current archive indexes verify the published files.",
+  "files": {
+    "docs/validation/curved-placement.md": {
+      "original_sha256": "c31a535706ba216e49fb5bd81630f694ae5f3fe0e53c205558bad9574c2af1d6",
+      "public_sha256": "aab34d78a3d2403576421aa067ec33a49b5c2b33d6bbdf4c8cd14cc0d6f7fb69"
+    },
+    "docs/validation/evidence/acquisition-codecell-result-20261114/accounting-audit-first-failure.json": {
+      "original_sha256": "f146e0c360ba8df21c97dbc2a8b90fa0da830c09f0946c054fa4fc9b4b4151e0",
+      "public_sha256": "97936055fc47d87eac435c8f73eca32ee89e724afb75c8b0c2502827c53777d8"
+    },
+    "docs/validation/evidence/acquisition-codecell-result-20261114/accounting-audit.json": {
+      "original_sha256": "02fda07983fb6c2cc7f79474a7b54d4799941204d7073461ec34bdfe31feeeae",
+      "public_sha256": "582ea6e1601ecbfd2d23bf95df4e1da85101c92975a924b124076c72d3b23448"
+    },
+    "docs/validation/evidence/acquisition-codecell-result-20261114/math-linkage-audit.json": {
+      "original_sha256": "f9039522903280756a3d9fa8476f79476ead818855b7e4dbe025442cd0a78f15",
+      "public_sha256": "87c32cf9fcd6d87d3ec609c571e35a7250293f511038fbd2ef910503001f13eb"
+    },
+    "docs/validation/evidence/acquisition-codecell-result-20261114/report.json": {
+      "original_sha256": "51658a514f41eb26ef98f0a401020e75a02d1fef8a8244be479417b431b3444a",
+      "public_sha256": "d231a82b623849856a965fa061e67229e54ba02922dbd46bc9fde4a1ff7821bd"
+    },
+    "docs/validation/evidence/acquisition-continuations-20261113/coupled-report.json": {
+      "original_sha256": "a1394780cf73b99a321741cd9f56d0c36d55cd094587f7bb355b88df9a414bb6",
+      "public_sha256": "769d2a803bd6d7be2fcefee0bb84457d4f49776e5b2b13bd027a95f1982aa1b3"
+    },
+    "docs/validation/evidence/acquisition-continuations-20261113/events-report.json": {
+      "original_sha256": "9773319dcfdf17473d07fc4aa948c8f4ba90696f801120015653900c0fab3159",
+      "public_sha256": "f90bd8d0eb255afbaf64361fbd038ba75dd838e00865e05dc8d154590e1027f4"
+    },
+    "docs/validation/evidence/acquisition-defect-corrector-20261114/ux-audit-v1-first.log": {
+      "original_sha256": "e130be66fa4984afdfba8d8f89c67aec98c3d996f1482356f05956e3c8f88daa",
+      "public_sha256": "632799b6aab189435ec976fdc854444cfd2cec580031f404efdaf5f4c1f36b43"
+    },
+    "docs/validation/evidence/acquisition-inward-literal-20261113/ux-audit-v1-first.log": {
+      "original_sha256": "f1692a1fb8aa977595461b6fb4d7ff7c450710ab755e1032babb9c4ea5e362a4",
+      "public_sha256": "3ddc31616f7228c9f9dcae0c9adbfa068ff64512d14c90a6635fea64130be059"
+    },
+    "docs/validation/evidence/acquisition-physical-rounding-20261113/recovery-report.json": {
+      "original_sha256": "fe72dfe41cb961adc635390398714e377c97d384e7a3ed41fa5b98b7267fc056",
+      "public_sha256": "b83af6b28814b7cddaafe30838f75fbb1723fd75f4e1bb7a0e68438cd738fa22"
+    },
+    "docs/validation/evidence/acquisition-recovery-20261113/continuation-report.json": {
+      "original_sha256": "f73120151fb709521417f07ff7bc3ac82f3039e5170fc912bd692429bd4f949e",
+      "public_sha256": "85d8b4675da5fd5f59e89b35568592407a99127abb2c1401a2daea9f95402b13"
+    },
+    "docs/validation/evidence/acquisition-recovery-20261113/original-report.json": {
+      "original_sha256": "30a3e30f26150124da22d76cc3b7c36aaf2212d094a1a5601253722442edad28",
+      "public_sha256": "98267b49b0a75521764b81fee32878936052e77dd6abd458916f311d92c1eb5f"
+    },
+    "docs/validation/evidence/acquisition-restoration-20261114/accounting-evidence-receipt-v1.json": {
+      "original_sha256": "18cdc5b8bba2fb0b14f877d4a02b736ef5883bddc5b3347ca1014df2f32ea3f3",
+      "public_sha256": "56f9364e36214f65f3cc9c2fc37840310d6e2ba9ef92226bbea1ee641420624b"
+    },
+    "docs/validation/evidence/acquisition-restoration-20261114/accounting-receipt-v1.json": {
+      "original_sha256": "45a30a78459557e93767d58bd13338d7cd522e7c9cad2133c4699ed904b521fb",
+      "public_sha256": "6d725ed27a1db7c4bd341a7a2c3ee6545bf342ef4efcef621774e78e92a66e67"
+    },
+    "docs/validation/evidence/acquisition-restoration-20261114/identification-v1.py.txt": {
+      "original_sha256": "071bbfde19a96a433f8319cfb84845c1e630c2909ca2382c1518be0357b8f35e",
+      "public_sha256": "4743fbc65abd120f5b08dfa36bf25f7100daae21af9d091e7fc37fb0b74800ba"
+    },
+    "docs/validation/evidence/acquisition-restoration-20261114/math-receipt-v2.json": {
+      "original_sha256": "7bc735e0488efd20ef0223df385d5842a972de4d8ff04d2192f2c77b43dfb710",
+      "public_sha256": "a4dd6ab7af43f04cf0b8dadfa0b79d7fd076d89a48d0648de27252f1e8272319"
+    },
+    "docs/validation/evidence/acquisition-restoration-20261114/report.json": {
+      "original_sha256": "4eadc2057ded427a4727cb2e14cae0aac153907fd511252423529dcd612fc982",
+      "public_sha256": "e8db5bf8805fc2fe6ce07ae6f6e419056cb0cb35f9d85475fb653e16c2550afc"
+    },
+    "docs/validation/split-plans.md": {
+      "original_sha256": "a3280d6459666280d2cb59fe6c8c75ba4e07db886e45b9864d12d9cbe6fa60b3",
+      "public_sha256": "6e9073e747e5ec3768999ced8ada85571017dcf2d4342ca2c5e2ef650613eed5"
+    },
+    "studies/fixtures/finite-acquisition-mean-v1/review/artifact-first.json.gz": {
+      "original_sha256": "1c2607f1c4dab7fb1ec929b05c269a06cb6bb96c5dad9f778584fa91dd1743f2",
+      "public_sha256": "7e2bdda00280b731963ab8b2b5283487399710517873dcebf4387e49c05afd3d",
+      "original_decoded_sha256": "d3ef43d55f03d9a307905b4665c6641362713e0cd64afd1d8487f2e7037f272e",
+      "public_decoded_sha256": "36cb9f0fd341e370f538da601502e83e236cce781d249d4ea6e9098ecaf74aa4"
+    },
+    "studies/fixtures/finite-acquisition-mean-v1/review/portable-artifact.json.gz": {
+      "original_sha256": "9b262285c44fed002a7f828bb4a180476f007cb91e32827fa561a9c204e050d5",
+      "public_sha256": "aff77d9d6d1433a3ece7abffea047ca3def3056d9629eec82496c226f229f14d",
+      "original_decoded_sha256": "2b02844391681ad7a4aa680ca5ce24a3b9aa3ccb2426deff4874fe51ce6c66c1",
+      "public_decoded_sha256": "e32fea5fea681564515c7bd223cfb36a612275c6c7afa5f73d662c41ae39d5ae"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/preflight.json.gz": {
+      "original_sha256": "9d4f07b74d70a7d16e16700d6d3f8e69d6e58772dea40caf83ec8cf7fa31a06d",
+      "public_sha256": "9822a513cb9ebcc126a00abbcd65926705a32c80d13f13b4fc976b6e1268e034",
+      "original_decoded_sha256": "24932b67cebc003b7d79ec9e9e04b83ed96463c31c0015ea20752bf274ddef07",
+      "public_decoded_sha256": "2ba49c7a4de6be181658f2c5f87ba2d2ee60d2314378156e63bb729088f69fd8"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/report.json.gz": {
+      "original_sha256": "7901593e03d6e46175721ee0299b7df760a7c24a3994a9bbcaddf761ffa70e9d",
+      "public_sha256": "424c8c8d56ce8530746a01b67ebace70975345082f9319290398d625c4c3567f",
+      "original_decoded_sha256": "c5cef04f49969d607fb85c425bb6b1192e4ef60e373f6412eaf55cc664a2ffc0",
+      "public_decoded_sha256": "f19dcc2499437bbf3757af809641dff4e07c06c51d4b4f1ff9cef7f875caea7e"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/stdout.txt.gz": {
+      "original_sha256": "1804584499b5dba96ade7c80fa63e1362fe9d9da6cfa88acae6e25fa4205ce05",
+      "public_sha256": "0a889b855c87509747b0ab3edcdec6ed85b4e8b1175984f5dfd1e2e32e2ab96e",
+      "original_decoded_sha256": "8c4c8f1c6690f088df3f7b2df97063061811eea50acf145f69cb8bebcdd7acb4",
+      "public_decoded_sha256": "7fdf749529fd51b4b2c8155deea075386700e088860ec6f2e621672c2d11d26a"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/bootstrap-failure/terminal.json.gz": {
+      "original_sha256": "45917eaa54ddb0bec50f21ecf26711fc772701d03702ad17bddd74b88fb23400",
+      "public_sha256": "91b104c2cbec8892c25985ecd9572e7ad5e2a8b332bd58bbae497410a4dfc786",
+      "original_decoded_sha256": "c65a1f7b9d599aec05332598f34d146129138bb88f25f7466ccb0824a53fd708",
+      "public_decoded_sha256": "517f5c31649bbf1eadc4489ec4ab434f2bd0e68bba146e04d5f2e734f9dbf014"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/recorded-source.zip": {
+      "original_sha256": "1bad130ec886b7dc2797425d3d755e42e0047941191101e285d422951f999baa",
+      "public_sha256": "fb2bc00ff12c796faf62cd9401487b091a9a85dc2e675734aee145c161a6eba0"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/review/preflight.json.gz": {
+      "original_sha256": "578bb07dc3b65562a8dd73a6be704db1a97729c3ed81b9664f73ea0cd25a4683",
+      "public_sha256": "f9175276c1e40992715ca84af60bbe4a99051e894e9f57951f2cdff05a320d89",
+      "original_decoded_sha256": "c2c1901b3ceb69bb6074efd9de408029683ae083365e8bd547e7a9c9b90336ac",
+      "public_decoded_sha256": "9a3f63e62f724228cee1ab49e6881b51f5847484c91b519f5e23244f41ededd8"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/review/stdout.txt.gz": {
+      "original_sha256": "49a8589a190b9f9922b54755bdade2f23013e7bc6d1b664f4cf1b2a8a4acaa5c",
+      "public_sha256": "be07b093c8c90a37c2ef0b59ccbe2e9fd1917da87404909a245a68db5508497e",
+      "original_decoded_sha256": "49e38d8608fdd3031f5123c0eb8cee2b6260f1676edb5502fdaaf10691e77d84",
+      "public_decoded_sha256": "7f205e26d49b598b9eb390408c5bae884dbe66e92e9f9d82bb9e144caceca3a8"
+    },
+    "studies/fixtures/finite-acquisition-operator-v1/review/terminal.json.gz": {
+      "original_sha256": "99a50cf43767d30c89ea2d920539b44113784b824a84d1b067952ac9757445eb",
+      "public_sha256": "28f36709067e85e63d23fece2037a86fd1a79959f22e76a4ba2fa3a246f50990",
+      "original_decoded_sha256": "39eca855ba4e8a373a9b21737415acca8fc83fd20beb3fab216602bc839b40f4",
+      "public_decoded_sha256": "f820550421fe3efc04cb781ef6b3a7cd6a154058e6d79602b0797b8eeb3f3cc6"
+    },
+    "studies/fixtures/finite-affine-batch-v1/python-regression-binding-v1.json": {
+      "original_sha256": "928848d222286b7638c0f7e11022e20376b0c2182ad2a45e93a6af0871811640",
+      "public_sha256": "1e808feb55014d87cfca91de0af024393e9b553b83a0a8ed8789c77ad252fbad"
+    },
+    "studies/fixtures/finite-affine-batch-v1/python-regression-v1.xml.gz": {
+      "original_sha256": "6c962176c42134199f0275f16ea4bfa99b765166a6ab055f34f1abb0e2046130",
+      "public_sha256": "8211ebb34e0ff8a42a11c0fa2e44b79d7fd4433193c572facedc442e3b690abf",
+      "original_decoded_sha256": "c61918d008c729cd1efef0e72666111c396ac63494263d085ec4d9c1efa4ae3e",
+      "public_decoded_sha256": "bc94e9ef5318870adef6d6ede96254b0f07f7839399674f68dea116ee33231b3"
+    },
+    "studies/fixtures/finite-cell-sensitivity-v1/first-run.log.gz": {
+      "original_sha256": "951d1abfd0934155b415d3a36734c5295ef92773945de7a4f946fec1430dddd5",
+      "public_sha256": "dfb75979f0136a46a4839a0aacca1321e1a5d07771bbce02b481028e68d2c16a",
+      "original_decoded_sha256": "972bcc1885505c26d5eea411ab5d3d13e2bfb33717ba018f50df758bea90bf38",
+      "public_decoded_sha256": "2e73fbafa58ab0a3ac782ffc58d1f63248a734a9d6d8aeaeaf175fe8e2d31a56"
+    },
+    "studies/fixtures/finite-moment-photo-v1/baseline-v1-probe.py.txt": {
+      "original_sha256": "62da6790f50e9861cfbbe90240c726a3ec58c8e4cbf2d9cd40f6326a35f07724",
+      "public_sha256": "475c39bf3e50e6cc37e57c23b896f077809ee096cc2b180aeba5da865379bc38"
+    },
+    "studies/fixtures/finite-moment-photo-v1/baseline-v1-result.json": {
+      "original_sha256": "3900c65b314057a110d02d9235b809afa24f5af1f017965717a45d089be5c6ac",
+      "public_sha256": "b4e849ecf9c7e0895de8d04d6386c21a5a25b423d0e12c74e0423a98a72d54e4"
+    },
+    "studies/fixtures/finite-moment-photo-v1/baseline-v2-probe.py.txt": {
+      "original_sha256": "b3733f8fa037b9fa1c4401991c7a5ac23438dc8040232124ff1df63a7be3323a",
+      "public_sha256": "2e38377c9ed6e79e890d71c43b08f121aea4d4d6073af94c2826ce5f2603fbdf"
+    },
+    "studies/fixtures/finite-moment-photo-v1/baseline-v2-result.json": {
+      "original_sha256": "e8a07de6297f1c5f9b71d1cd13a3a70e14664242475ae34446e1fe9ffc7183da",
+      "public_sha256": "d69fd936f4774a38427bee9e05e88b81201a822bded1079cc50779177574464d"
+    },
+    "studies/fixtures/finite-normal-derivative-v1/canonical-v1.stdout.log": {
+      "original_sha256": "074bc17e71acc8f6c662fcafbea8668cd92e47e6674e86e5c73753bb147620b6",
+      "public_sha256": "4fef082f88ff8815d69d548e8289db897b46d2cd3becac187000833b3ac13eb8"
+    },
+    "studies/fixtures/finite-normal-derivative-v1/focused-tests-v1.xml": {
+      "original_sha256": "66a0500c011b41263aecbd7bd74a509dbdf6ef1e5af21a1bb15aa3456b206cd8",
+      "public_sha256": "5bcb542257d0689471a65b1506f74c2af7b95a0c178091143dcc64b4367f62ff"
+    },
+    "studies/fixtures/finite-normal-derivative-v1/full-python-tests-v1.xml": {
+      "original_sha256": "7e1ceea4dcdfa4fafd55d84368801ea19fad8a124a3835dcb425744d843432f4",
+      "public_sha256": "431fe5014ae0d3da67e838675549ccb286ecb1c466a89f1266ab9368cec85542"
+    },
+    "studies/fixtures/finite-photo-intensity-v1/cli-contracts.json": {
+      "original_sha256": "5c76703db5e083152130d519452a689375bb676c7bdab6cc8dc8d4a631d97351",
+      "public_sha256": "a8bcbf399b069a4d456fcaddba9563c033f0e767d46c327739dac25a16661b6b"
+    },
+    "studies/fixtures/finite-residual-information-v1/canonical-terminal-v1.json": {
+      "original_sha256": "b8aca2499099f167cff7e1ba4c41785d1265c6360a03aa25efea4bcca151cb26",
+      "public_sha256": "e166020881397232ee6806f846d46bfed0b9804520feddbf48e5c3a4f62d1e52"
+    },
+    "studies/fixtures/finite-residual-information-v1/canonical-v1.stdout.log": {
+      "original_sha256": "0320e3fa14c5620472de43435fe862d5597327a128379bc0d5efd94d74cebf99",
+      "public_sha256": "72e7d60c84538a9b718a5b9a72b6822cf6fb8348f9680814fc6ade793b41e049"
+    },
+    "studies/results/canonical-arcs-main84-baseline-v1.json": {
+      "original_sha256": "05617f75f0850a162ed2ee2c5326c52296487ac39b47ffec31e5ea6fb5b08084",
+      "public_sha256": "8c9aee83b3aeb6b8cfecafc8b28a7b0b0a67e26a65da3ba4e7e0bd28f23c43b0"
+    },
+    "studies/results/canonical-arcs-main84-fit-v1.json": {
+      "original_sha256": "35fb321a13b503bfc30a12af67c4ad692d557cbf22644ef996bc9b29a4412646",
+      "public_sha256": "3ad8ae8da99bd46b0bde57974547a01185704133964abe46c036c35dc7cb90e6"
+    },
+    "studies/results/finite-acquisition-operator-v1-normalized.json.gz": {
+      "original_sha256": "bcb9108d7ad3e910ffd25fe87cf9d25d05d9ccab11d816ecc0154a5c5400a180",
+      "public_sha256": "c3b93a18aa81a4126c0fd465fab1d4eae39348671b18ea0bbc19a6fcb656a36c",
+      "original_decoded_sha256": "90a7d6db7f9555c3f06c22b269897e72b50a4f9453eb5f1952acc3e5b9631f6b",
+      "public_decoded_sha256": "d2bf279dedc0f5fcd5f97995b63e4666dfae1a386ee1d0b790ccd14ae4219535"
+    },
+    "studies/results/finite-acquisition-operator-v1-raw.json.gz": {
+      "original_sha256": "f84553e230e1d0515a47903cc9a302fbdeac3d008e18d79c155a8a421ef5056b",
+      "public_sha256": "e99bf05de9166d28b92e73ef3fadc288f7c3420d4a791f52d49b2ec8d5b5f855",
+      "original_decoded_sha256": "15df34975e0d2c56325a8e4efbea07145a6f0958133e4413a1b36f2ae5a29078",
+      "public_decoded_sha256": "42e98b5194a1f83d4aeab0ead826b2d0a4b0065aa987930e0bf3e0d2ed2cbfa2"
+    }
+  }
+}

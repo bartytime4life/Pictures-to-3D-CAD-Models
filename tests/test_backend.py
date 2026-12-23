@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from pathlib import Path
 
 import cadquery as cq
 import ezdxf
@@ -21,7 +22,8 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
 from backend import app as api
-from backend import tracing
+from backend import heic, tracing
+from tests import readers
 
 
 @pytest.fixture(scope="module")
@@ -204,6 +206,36 @@ def test_camera_mpo_jpeg_uses_its_primary_image(client):
     assert len(result["profile"]["holes"]) == 1
 
 
+def test_the_decoder_notes_a_jpeg_whose_colour_is_at_half_resolution():
+    """A JPEG that stores its colour at half resolution (4:2:0 or 4:2:2), as phones save
+    them, or a lossy WebP is marked for the sheet trace (backend.chroma); a 4:4:4 JPEG,
+    a PNG, a lossless WebP and a camera MPO's 4:2:0 primary image are told apart."""
+    image = plate()
+    for options, expected in (({"subsampling": 2}, True), ({"subsampling": 1}, True), ({"subsampling": 0}, False)):
+        decoded, _ = tracing.decode_with_pillow(encoded(image, "JPEG", quality=90, **options), [])
+        assert decoded.info["chroma_subsampled"] is expected
+    decoded, _ = tracing.decode_with_pillow(encoded(image, "PNG"), [])
+    assert decoded.info["chroma_subsampled"] is False
+    mpo = encoded(image, "MPO", save_all=True, append_images=[image.resize((160, 120))])
+    assert tracing.decode_with_pillow(mpo, [])[0].info["chroma_subsampled"] is True
+    # A lossy WebP is VP8, always 4:2:0 with BT.601's luma; a lossless one is VP8L. With
+    # transparency the image chunk follows a VP8X header and an alpha chunk.
+    assert tracing.decode_with_pillow(encoded(image, "WEBP", quality=90), [])[0].info["chroma_subsampled"] is True
+    assert tracing.decode_with_pillow(encoded(image, "WEBP", lossless=True), [])[0].info["chroma_subsampled"] is False
+    translucent = image.convert("RGBA")
+    translucent.putalpha(200)
+    assert tracing.decode_with_pillow(encoded(translucent, "WEBP", quality=90), [])[0].info["chroma_subsampled"] is True
+
+
+def test_the_heic_decoder_reports_how_its_colour_is_stored():
+    """An HEIC's chroma and colour matrix reach the sheet trace (backend.chroma): the
+    fixtures, written at 4:2:0 with matrix 6 (BT.601), are marked with BT.601's luma."""
+    for name in ("plain.heic", "orientation6.heic"):
+        image, _ = heic.decode((FIXTURES / name).read_bytes(), tracing.MAX_PIXELS, tracing.MIN_SIDE)
+        assert image.info["chroma_subsampled"] is True
+        assert image.info["luma_weights"] == pytest.approx((0.299, 0.587, 0.114))
+
+
 def test_animated_png_is_still_rejected(client):
     blank = Image.new("RGB", (500, 360), "white")
     response = trace(client, encoded(plate(), save_all=True, append_images=[blank]))
@@ -271,16 +303,129 @@ def test_damaged_png_chunk_length_is_recoverable_and_releases_trace_slot(client)
 
 
 def test_upload_size_limit(client):
-    response = trace(client, b"x" * (10 * 1024 * 1024 + 1))
+    response = trace(client, b"x" * (tracing.MAX_BYTES + 1))
     assert response.status_code == 413
+    assert "32 MiB" in response.json()["detail"]
+
+
+def test_requests_other_than_a_photo_keep_the_10_mib_limit(client):
+    response = client.post(
+        "/api/build",
+        content=b" " * (10 * 1024 * 1024 + 64 * 1024 + 1),
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert "10 MiB" in response.json()["detail"]
 
 
 def test_pixel_limit(client):
     buffer = io.BytesIO()
-    Image.new("L", (4001, 4000), 255).save(buffer, "PNG")
+    Image.new("L", (8401, 8400), 255).save(buffer, "PNG")
     response = trace(client, buffer.getvalue())
     assert response.status_code == 422
-    assert "16 megapixels" in response.json()["detail"]
+    assert "70 megapixels" in response.json()["detail"]
+
+
+def test_a_24_megapixel_phone_photo_is_accepted(client):
+    image = Image.new("L", (5712, 4284), 255)
+    ImageDraw.Draw(image).rectangle((1200, 900, 4400, 3300), fill=0)
+    response = trace(client, encoded(image, "JPEG", quality=85))
+    assert response.status_code == 200, response.text
+    assert max(response.json()["image"]["width"], response.json()["image"]["height"]) == 1400
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+# tests/fixtures/*.heic: a 320 x 240 L-shaped plate with one hole, written with
+# pillow-heif 1.8.1 (quality 90). orientation6.heic also carries EXIF orientation 6 and
+# a 26 mm equivalent focal length. The app's pi-heif can decode HEIC but not write it.
+
+
+def test_heic_is_recognised_by_its_file_type_box():
+    assert heic.is_heic((FIXTURES / "plain.heic").read_bytes())
+    assert not heic.is_heic(image_bytes()) and not heic.is_heic(image_bytes(exif=True))
+    assert not heic.is_heic(encoded(plate(), "AVIF"))
+    box = (24).to_bytes(4, "big") + b"ftypmif1" + bytes(4) + b"mif1"
+    assert heic.is_heic(box + b"heic") and not heic.is_heic(box + b"avif")
+    assert not heic.is_heic(b"") and not heic.is_heic(b"\x00\x00\x00\x18ftyp")
+
+
+def test_heic_photos_trace_like_jpeg_including_their_stored_rotation(client):
+    plain = trace(client, (FIXTURES / "plain.heic").read_bytes())
+    assert plain.status_code == 200, plain.text
+    body = plain.json()
+    assert (body["image"]["width"], body["image"]["height"]) == (320, 240)
+    assert len(body["profile"]["holes"]) == 1
+    assert body["image"]["data_url"].startswith("data:image/png;base64,")
+
+    turned = trace(client, (FIXTURES / "orientation6.heic").read_bytes()).json()
+    assert (turned["image"]["width"], turned["image"]["height"]) == (240, 320)
+    # The same pixels as a JPEG carrying EXIF orientation 6 give the same outline.
+    pixels, focal = heic.decode((FIXTURES / "plain.heic").read_bytes(), tracing.MAX_PIXELS, 16)
+    assert focal is None
+    metadata = Image.Exif()
+    metadata[274] = 6
+    as_jpeg = trace(client, encoded(pixels, "JPEG", quality=95, exif=metadata)).json()
+    for key in ("x", "y", "width", "height"):
+        assert abs(turned["bounds"][key] - as_jpeg["bounds"][key]) <= 1.5
+    assert abs(turned["bounds"]["width"] - body["bounds"]["height"]) <= 1.5
+
+
+def test_heic_limits_and_focal_length_come_back_from_the_decoder():
+    data = (FIXTURES / "orientation6.heic").read_bytes()
+    image, focal = heic.decode(data, tracing.MAX_PIXELS, 16)
+    assert image.size == (240, 320) and image.mode == "RGB" and focal == 26
+    with pytest.raises(heic.HeicError) as too_many:
+        heic.decode(data, 1000, 16)
+    assert too_many.value.reason == "pixels"
+    with pytest.raises(heic.HeicError) as too_small:
+        heic.decode(data, tracing.MAX_PIXELS, 400)
+    assert too_small.value.reason == "small"
+
+
+def test_a_heic_decoder_crash_is_a_refusal_and_the_service_keeps_running(client, monkeypatch):
+    """HEIC is decoded in a child process because its native decoder can crash on a
+    damaged file. Changing these two bytes of a valid file made pi-heif 1.4.0 fail with a
+    segmentation fault while reading metadata."""
+    assert "pi_heif" not in sys.modules  # the decoder is never loaded into the service
+    data = bytearray((FIXTURES / "orientation6.heic").read_bytes())
+    data[39], data[177] = 0o077, 0o351
+    response = trace(client, bytes(data))
+    assert response.status_code in (200, 422), response.text  # 422 while the decoder crashes
+    assert trace(client, (FIXTURES / "plain.heic").read_bytes()).status_code == 200
+
+    # Whatever a later decoder version does with that file, a crashed child is a refusal.
+    crashed = subprocess.CompletedProcess([], -11, stdout=b"", stderr=b"")
+    monkeypatch.setattr(heic.subprocess, "run", lambda *args, **kwargs: crashed)
+    response = trace(client, (FIXTURES / "plain.heic").read_bytes())
+    assert response.status_code == 422
+    assert "could not be decoded" in response.json()["detail"]
+
+
+def test_a_truncated_heic_is_refused(client):
+    data = (FIXTURES / "plain.heic").read_bytes()
+    for cut in (len(data) // 2, len(data) - 1, 40):
+        response = trace(client, data[:cut])
+        assert response.status_code == 422
+        assert "could not be decoded" in response.json()["detail"]
+
+
+def test_avif_photos_are_traced_and_damaged_ones_refused(client):
+    metadata = Image.Exif()
+    metadata[274] = 6
+    data = encoded(plate(), "AVIF", quality=90, exif=metadata)
+    response = trace(client, data)
+    assert response.status_code == 200, response.text
+    upright = trace(client, encoded(plate(), "PNG")).json()
+    body = response.json()
+    assert (body["image"]["width"], body["image"]["height"]) == (
+        upright["image"]["height"],
+        upright["image"]["width"],
+    )
+    assert abs(body["bounds"]["width"] - upright["bounds"]["height"]) <= 2
+    # Pillow's AVIF decoder reports damage as RuntimeError, which must not become a 500.
+    response = trace(client, data[: len(data) // 2] + bytes(len(data) // 2))
+    assert response.status_code == 422
+    assert "could not be decoded" in response.json()["detail"]
 
 
 @pytest.mark.parametrize(
@@ -386,6 +531,34 @@ def test_dxf_export_units_and_closed_holes(client, model):
     assert len(rings) == 3
     assert all(ring.closed for ring in rings)
     assert sum(ring.dxf.layer == "HOLES" for ring in rings) == 2
+
+
+def test_svg_and_pdf_exports_hold_the_built_profile_at_true_size(client, model):
+    area = model["volume_mm3"] / model["dimensions"]["thickness"]
+    svg = client.get(model["downloads"]["svg"])
+    assert svg.headers["content-type"].startswith("image/svg+xml")
+    assert svg.headers["content-disposition"] == 'attachment; filename="profile.svg"'
+    region, root = readers.svg_region(svg.text)
+    assert region.area == pytest.approx(area)
+    assert len(region.interiors) == model["hole_count"] == 2
+    x0, y0, x1, y1 = region.bounds
+    assert (x1 - x0, y1 - y0) == pytest.approx((80, 48))
+    # One user unit is a millimetre: the drawing is the part plus a 1 mm border.
+    assert (root.get("width"), root.get("height")) == ("82mm", "50mm")
+    assert root.get("viewBox") == "0 0 82 50"
+
+    pdf = client.get(model["downloads"]["pdf"])
+    assert pdf.headers["content-type"] == "application/pdf"
+    assert pdf.headers["content-disposition"] == 'attachment; filename="drawing.pdf"'
+    page, content = readers.pdf_parts(pdf.content)
+    assert page == pytest.approx((210.0, 279.4), abs=1e-3)  # inside both A4 and US Letter
+    closed, strokes, texts = readers.pdf_paths(content)
+    outline, *holes = sorted((readers.Polygon(ring) for ring in closed), key=lambda p: -p.area)
+    assert outline.area - sum(hole.area for hole in holes) == pytest.approx(area)
+    x0, y0, x1, y1 = outline.bounds
+    assert (x1 - x0, y1 - y0) == pytest.approx((80, 48))
+    assert [readers.length(s) for s in strokes if readers.length(s) > 50] == pytest.approx([100, 100])
+    assert any("80.00 × 48.00 mm, drawn at 1:1" in text for text in texts)
 
 
 def test_scad_export_is_editable_numeric_source_for_current_build(client, model):
@@ -704,3 +877,62 @@ def test_clear_models_removes_completed_jobs_and_refuses_during_build(
             assert (await http.delete("/api/models")).json() == {"deleted": 0}
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("GET", "/api/library/photos/{n}"),
+        ("GET", "/api/library/photos/{n}/preview"),
+        ("GET", "/api/library/photos/{n}/original"),
+        ("GET", "/api/library/photos/{n}/similar"),
+        ("DELETE", "/api/library/photos/{n}"),
+        ("DELETE", "/api/library/folders/{n}"),
+        ("GET", "/api/library/photos?group={n}"),
+        ("GET", "/api/library/photos?dup={n}"),
+        ("GET", "/api/library/photos?offset={n}"),
+        ("GET", "/api/library/groups?offset={n}"),
+    ],
+)
+def test_library_identifiers_beyond_sqlite_integers_are_refused_not_500(client, method, path):
+    # SQLite integers are 64-bit: a larger one made its driver raise OverflowError.
+    response = client.request(method, path.format(n=2**63))
+    assert response.status_code == 422
+    assert "9223372036854775807" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("host", "allowed"),
+    [
+        ("127.0.0.1:8000", True),
+        ("[::1]:8000", True),
+        ("192.168.1.20:8000", True),
+        ("localhost:8000", True),
+        ("cad-workstation:8000", True),
+        ("cad-workstation.local:8000", True),
+        ("app.localhost", True),
+        ("attacker.example:8000", False),
+        ("evil.example.com", False),
+        ("", False),
+    ],
+)
+def test_photo_library_refuses_rebound_host_names(client, monkeypatch, host, allowed):
+    # A page on a DNS name re-pointed at this computer sends its own name as Host; the
+    # photo library (the user's photos and folder paths) must not answer it.
+    monkeypatch.delenv("PICAD_ALLOWED_HOSTS", raising=False)
+    assert api.library_host_allowed(host) is allowed
+    response = client.get("/api/library/export?format=csv", headers={"host": host})
+    assert (response.status_code == 403) is not allowed, response.text
+    if not allowed:
+        assert "PICAD_ALLOWED_HOSTS" in response.json()["detail"]
+
+
+def test_photo_library_host_allow_list_and_other_routes(client, monkeypatch):
+    monkeypatch.setenv("PICAD_ALLOWED_HOSTS", "cad.example.org, other.example")
+    assert client.get("/api/library", headers={"host": "cad.example.org"}).status_code == 200
+    assert client.get("/api/library", headers={"host": "third.example"}).status_code == 403
+    monkeypatch.setenv("PICAD_ALLOWED_HOSTS", "*")
+    assert client.get("/api/library", headers={"host": "third.example"}).status_code == 200
+    # Only the library is fenced; the rest of the API works behind any forwarded name.
+    monkeypatch.delenv("PICAD_ALLOWED_HOSTS")
+    assert client.get("/api/printers", headers={"host": "forwarded.example.dev"}).status_code == 200

@@ -4,10 +4,38 @@ export type ReferenceCalibration = {
   reference_points: [Point, Point];
   image_size: { width: number; height: number };
 };
-export type Profile = { outer: Point[]; holes: Point[][] };
+export type HeightCheckSettings = {
+  allowance_mm: number;
+  measurement_bound_mm: number;
+};
+export type Segment =
+  | { kind: 'line'; start: Point; end: Point }
+  | { kind: 'arc'; start: Point; mid: Point; end: Point }
+  | { kind: 'circle'; center: Point; radius: number };
+export type SheetKind = 'a4' | 'letter' | 'custom';
+export type SheetChoice = { kind: 'none' | SheetKind; width: string; height: string };
+/** How a reference-sheet trace was scaled and corrected; evidence, not geometry. */
+export type TraceReference = {
+  kind: SheetKind;
+  sheet_mm: [number, number];
+  mm_per_px: number;
+  lens_k1: number;
+  edge_blur_mm: number;
+  thickness_mm?: number;
+  camera_height_mm?: number;
+  focal_source?: 'sheet' | 'exif' | 'holes' | 'assumed';
+  notes: string[];
+};
+export type Profile = {
+  outer: Point[];
+  holes: Point[][];
+  primitives?: { outer: Segment[]; holes: Segment[][] };
+  reference?: TraceReference;
+};
 export type Detail = 'coarse' | 'standard' | 'fine';
-export type SlicerId = 'bambu' | 'prusa';
-export type ExportKind = 'step' | 'stl' | 'dxf' | 'scad' | 'parts' | '3mf' | SlicerId;
+export type SlicerId = 'bambu' | 'prusa' | 'qidi' | 'orca' | 'cura';
+export type ExportKind =
+  'step' | 'stl' | 'dxf' | 'svg' | 'pdf' | 'scad' | 'parts' | '3mf' | SlicerId;
 export type SlicerProgram = {
   id: SlicerId;
   name: string;
@@ -39,6 +67,11 @@ export type DesignSettings = {
   material: Material;
   detail_mode: 'original' | 'draft' | 'balanced' | 'fine';
   nozzle_mm: number;
+  layer_height_mm: number;
+  wall_count: number;
+  infill_percent: number;
+  supports: 'none' | 'build_plate' | 'everywhere';
+  adhesion: 'none' | 'brim' | 'raft';
   output_mode: 'single' | 'split';
   split_columns: number;
   split_rows: number;
@@ -51,6 +84,10 @@ export type DesignSettings = {
 export type BedFit = {
   status: 'fits' | 'too_large' | 'unknown';
   rotated_90?: boolean;
+  basis?: 'outline' | 'bounding_box' | 'curve_envelope';
+  enclosure_directions?: number;
+  rotation_deg?: number;
+  footprint_mm?: { width: number; depth: number };
   reason: string;
 };
 export type ModelPart = {
@@ -62,6 +99,20 @@ export type ModelPart = {
   mesh?: { vertices: number[]; triangles: number[] };
   assembly_offset_mm?: [number, number, number];
 };
+export type SplitPlan = {
+  grids_considered: number;
+  grids_failed: number;
+  reason: string;
+} & (
+  | { status: 'no_fit' }
+  | {
+      status: 'suggested';
+      columns: number;
+      rows: number;
+      piece_count: number;
+      pieces: { dimensions: ModelPart['dimensions']; area_mm2: number; bed_fit: BedFit }[];
+    }
+);
 export type AssistantProposal = {
   threshold?: number;
   inverted?: boolean;
@@ -116,26 +167,33 @@ export type ModelResult = {
   dimensions: { width: number; height: number; thickness: number };
   volume_mm3: number;
   hole_count: number;
+  geometry?: { kind: 'fitted'; lines: number; arcs: number; circles: number } | { kind: 'polygon' };
   design?: DesignSettings;
   parts?: ModelPart[];
   print_fit?: BedFit;
+  split_plan?: SplitPlan;
   mesh: { vertices: number[]; triangles: number[] };
   downloads: {
     step: string;
     stl: string;
     dxf: string;
+    svg?: string;
+    pdf?: string;
     scad: string;
     project: string;
     parts?: string;
     '3mf'?: string;
     bambu?: string;
     prusa?: string;
+    qidi?: string;
+    orca?: string;
+    cura?: string;
   };
   warnings: string[];
 };
 export type ProjectRecipe = {
   format: 'pictures-to-cad';
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   name: string;
   profile: Profile;
   width_mm: number;
@@ -143,4 +201,5 @@ export type ProjectRecipe = {
   design?: DesignSettings;
   reference_calibration?: ReferenceCalibration;
   measured_height_mm?: number;
+  height_check?: HeightCheckSettings;
 };

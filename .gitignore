@@ -12,6 +12,32 @@ playwright-report/
 .env
 .env.*
 !.env.example
+
+# Local credentials and private photo-library data.
+.netrc
+.npmrc
+.ssh/
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*-wal
+*.sqlite*-shm
+photo-library.csv
+photo-library.json
+/uploads/
+/Photos/
 .DS_Store
 
 # Personal print studies and legacy standalone library downloads stay local.

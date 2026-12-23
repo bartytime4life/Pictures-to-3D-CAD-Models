@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import struct
 import zipfile
 
@@ -17,6 +18,7 @@ from backend import app as api
 from backend import printing
 from backend.models import BuildRequest, DesignSettings
 from backend.worker import build
+from tests import readers
 
 
 def request_body(**changes):
@@ -86,6 +88,22 @@ def test_design_scales_actual_geometry_without_replacing_measured_inputs(client,
     assert recipe["design"]["color"] == "#ff6600"
     assert recipe["design"]["material"] == "petg"
     assert recipe["design"]["scale_percent"] == 200
+
+
+def test_split_drawings_show_every_piece_in_its_assembled_place(client, split_model):
+    area = split_model["volume_mm3"] / split_model["dimensions"]["thickness"]
+    region, root = readers.svg_region(client.get(split_model["downloads"]["svg"]).text)
+    outline, holes = root.findall(f"{readers.SVG}g")
+    assert len(outline) == len(split_model["parts"]) == 2 and len(holes) == 1
+    assert region.area == pytest.approx(area)
+    x0, y0, x1, y1 = region.bounds
+    assert (x1 - x0, y1 - y0) == pytest.approx((160, 96))
+    page, content = readers.pdf_parts(client.get(split_model["downloads"]["pdf"]).content)
+    assert page == pytest.approx((210.0, 279.4), abs=1e-3)
+    closed, _, _ = readers.pdf_paths(content)
+    pieces = sorted((readers.Polygon(ring) for ring in closed), key=lambda p: -p.area)
+    assert len(pieces) == 3
+    assert pieces[0].area + pieces[1].area - pieces[2].area == pytest.approx(area)
 
 
 def test_split_zip_contains_distinct_valid_solids_with_matching_volume(
@@ -212,6 +230,52 @@ def test_nozzle_detail_changes_real_export_outline_and_retains_holes(tmp_path):
     assert unchanged.equals_exact(source, 0) and not warnings
 
 
+@pytest.mark.parametrize("split", [False, True])
+def test_diagonal_placement_matches_real_mesh_and_survives_handoff_manifests(client, split):
+    length = 250 if split else 125
+    response = client.post(
+        "/api/build",
+        json=request_body(
+            profile={"outer": [[0, 0], [length, 0], [length, 10], [0, 10]], "holes": []},
+            width_mm=length,
+            design={
+                "output_mode": "split" if split else "single",
+                "split_columns": 2,
+                "bed_width_mm": 110,
+                "bed_depth_mm": 110,
+                "bed_margin_mm": 5,
+            },
+        ),
+    )
+    assert response.status_code == 200, response.text
+    model = response.json()
+    assert model["print_fit"]["status"] == "fits"
+    assert len(model["parts"]) == (2 if split else 1)
+    assert model["dimensions"] == pytest.approx({"width": length, "height": 10, "thickness": 4})
+    assert model["volume_mm3"] == pytest.approx(length * 10 * 4)
+    recipe = client.get(model["downloads"]["project"]).json()
+    assert recipe["width_mm"] == length and recipe["design"]["scale_percent"] == 100
+    assert recipe["profile"]["outer"] == [[0, 0], [length, 0], [length, 10], [0, 10]]
+    for part in model["parts"]:
+        fit = part["bed_fit"]
+        assert fit["basis"] == "outline" and not fit["rotated_90"]
+        angle = math.radians(fit["rotation_deg"])
+        vertices = list(zip(*[iter(part["mesh"]["vertices"])] * 3))
+        xs = [x * math.cos(angle) - y * math.sin(angle) for x, y, _ in vertices]
+        ys = [x * math.sin(angle) + y * math.cos(angle) for x, y, _ in vertices]
+        assert max(xs) - min(xs) <= 100 + 1e-6
+        assert max(ys) - min(ys) <= 100 + 1e-6
+        assert fit["footprint_mm"] == pytest.approx(
+            {"width": max(xs) - min(xs), "depth": max(ys) - min(ys)}
+        )
+    for kind in (["parts"] if split else []) + ["bambu", "prusa"]:
+        with zipfile.ZipFile(io.BytesIO(client.get(model["downloads"][kind]).content)) as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            assert [p["bed_fit"] for p in manifest["parts"]] == [
+                p["bed_fit"] for p in model["parts"]
+            ]
+
+
 def test_grid_counts_connected_fragments_and_preserves_area():
     comb = unary_union([box(0, 0, 90, 2), *[box(i * 10, 0, i * 10 + 4, 10) for i in range(9)]])
     assert isinstance(comb, Polygon)
@@ -269,7 +333,10 @@ def test_bed_fit_checks_margin_rotation_height_and_unknown_shapes():
     dims = {"width": 150, "height": 80, "thickness": 5}
     assert printing.bed_fit(dims, design)["rotated_90"]
     assert printing.bed_fit({**dims, "thickness": 101}, design)["status"] == "too_large"
-    assert printing.bed_fit({**dims, "height": 91}, design)["status"] == "too_large"
+    assert (
+        printing.bed_fit({**dims, "height": 91}, design, footprint=box(0, 0, 150, 91))["status"]
+        == "too_large"
+    )
     selected = design.model_copy(update={"printer_id": "catalog/example"})
     for printer in (
         None,
@@ -308,7 +375,12 @@ def test_known_printer_uses_exact_nozzle_profile_and_rejects_ambiguous_fit(tmp_p
     assert settings.bed_width_mm == 180 and settings.bed_height_mm == 2100
     assert not warnings
     assert (
-        printing.bed_fit({"width": 190, "height": 190, "thickness": 5}, settings, printer)["status"]
+        printing.bed_fit(
+            {"width": 190, "height": 190, "thickness": 5},
+            settings,
+            printer,
+            footprint=box(0, 0, 190, 190),
+        )["status"]
         == "too_large"
     )
     catalog["printers"][0]["profiles"].append(profile(0.6, 160))

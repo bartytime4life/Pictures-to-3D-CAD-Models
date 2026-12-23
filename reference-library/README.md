@@ -11,7 +11,85 @@
 
 # Pictures to printable CAD: reference library
 
-This folder is the reference companion to the [photo-to-CAD workbench](../README.md) in this repository. The workbench traces one flat part; the library covers the wider route from photographs to printable CAD.
+This folder is the offline reference companion to Pictures to CAD. Open the app's **OpenSCAD** link to reach the companion's parametric workspace, or open the reader directly from disk. Start with [the available tools and files](#start-here) or [the workbench README](../README.md).
+
+When reading inside the repository, use the [documentation index](../docs/README.md)
+for current workbench guides and [contribution guide](../docs/contributing.md) for
+repository changes. This library's own revision, catalog snapshot, image limits,
+browser storage and verification record remain separate. Its portable reader
+works without a running workbench or those parent-repository guides.
+
+For workbench developer research, see the
+[source-cell acquisition model](../docs/finite-acquisition-mean.md) and its
+[source-bound qualification](../docs/validation/finite-acquisition-mean.md).
+The subsequent [unrounded area sensitivities](../docs/finite-cell-sensitivity.md)
+and [saved-only archive](../studies/fixtures/finite-cell-sensitivity-v1/README.md)
+are also workbench research APIs. Check the
+[dated source snapshot](../docs/project-status.md) for branch inclusion.
+Those APIs and synthetic results belong to the workbench, with no
+change to this library's revision, calculators or generated handbook.
+
+The [local acquisition-recovery snapshot](../docs/finite-acquisition-recovery.md)
+records 4/12 matched target passes in the original experiment and 9/12 in a
+separate continuation; both earlier full protocols failed. Its 459 focused tests bind
+the research candidate, not main or this library. The
+[original audit record](../docs/validation/finite-acquisition-recovery.md)
+retains 14 unresolved comparisons where pre-cast area differences cannot be
+reconstructed from rounded capture arrays. The
+[current documentation review](../docs/validation/documentation-codecell-result.md)
+connects the later results and both first projection-control outcomes. This
+documentation does not add a fitter to main, the workbench or the Photos tab.
+
+The later local [coupled search](../docs/finite-acquisition-coupled.md) and
+[source-event strategy](../docs/finite-acquisition-events.md) each finish at
+11/12 matched passes, with both full protocols failed. Their
+[results](../docs/validation/finite-acquisition-continuations.md) and
+[saved-only audits](../docs/finite-acquisition-saved-audit.md) retain first
+failures and 28 historical precision unknowns. They do not refresh this
+library's release verification or add a Photos tool.
+
+The [protected-source-bin design](../docs/finite-acquisition-protected.md)
+retains its eight failed first controls. The
+[active-face follow-up](../docs/finite-acquisition-protected-active.md) preserves
+its first expectation failure, passes a separately frozen selected 821 tests
+and 33 subtests, then completes the original 24-case study at 11/12 matched
+passes, exit 1. The later [saved-only physical-rounding diagnostic](../docs/finite-acquisition-physical-rounding.md)
+accepts none of 128 adjacent physical candidates. These
+[source-bound results](../docs/validation/finite-acquisition-physical-rounding.md)
+add no library feature, release verification or physical acceptance.
+
+A separately frozen [inward-margin follow-up](../docs/finite-acquisition-inward-margin.md)
+passes 103 selected controls and all five gates for 128 new adjacent
+corners. Its independent saved-only audit passes 8,030 checks. A later
+[paired literal check](../docs/finite-acquisition-inward-literal.md) exactly
+reproduces the baseline but raises training cost from 0.302031169350812 to
+0.40923713513984694; its candidate is rejected. Target cell 62 reaches code 92,
+while collateral cell 33 changes 106 to 105. The earlier 0/128 census and
+failed 11/12 full recovery remain unchanged. See [the complete negative result](../docs/validation/finite-acquisition-inward-literal.md).
+These studies add no library feature or physical qualification.
+
+The subsequent [observed-defect correction](../docs/finite-acquisition-defect-corrector.md)
+uses one fixed equality-restoration step and one nearest physical tuple. Its
+first actual pair reduces training cost **0.302031169350812 to 0.0** on the
+135 supplied synthetic PNG training samples. Only source 62 changes code
+(93 to 92), with no collateral code change. [Complete paired result](../docs/validation/finite-acquisition-defect-corrector.md).
+That standalone probe did not rerun full recovery. Its result remains
+separate from the later fresh live study below.
+
+The [live restoration controller](../docs/finite-acquisition-restoration-result.md)
+is frozen at research `e677039` and its selected controls pass 1,169 tests
+and 33 subtests (one malformed predecessor node is independently replaced).
+The fresh full 24-case study remains **11/12 matched passes, exit 1**:
+zero image residuals do not meet every geometry target. These results add
+no library feature, Photos tool, generated reader or refreshed release
+verification. [Full result and limitations](../docs/validation/finite-acquisition-restoration-result.md).
+
+The subsequent [same-image diagnostic](../docs/validation/finite-acquisition-codecell-result.md)
+records 168 actual compatible alternatives after 1,417 selected controls and
+33 subtests pass. It leaves the original 11/12 recovery result unchanged and
+adds no library feature or refreshed release verification. Its numerical-model
+ambiguity result is separate from physical-camera or print accuracy.
+
 
 A practical, source-backed library for turning photographs into printable CAD: recover shape, establish dimensions, rebuild editable geometry, and check the part you print. **Revision 7, November 9, 2026.**
 
@@ -87,7 +165,7 @@ For a front-on view of a flat surface, mark two endpoints on a known reference a
 
 Photos and their details are saved only in this browser's local storage; they are never uploaded. Clearing browser data, using another browser or origin, or losing the device can make the collection unavailable. Keep your original image files. **Export photo manifest** saves the notes and measurements, not the image files, and is not a backup of the photo library. **Download original** retrieves an individual stored photo. The feature needs a browser with IndexedDB and image decoding support; storage restrictions and private browsing can prevent saving.
 
-The Photos tab is separate from the [workbench](../README.md)'s photo upload, which traces one flat part on its own backend. Photos saved here stay in this page's browser storage and are not shared with the workbench.
+The companion's **Photos** tab stores its own reference images and measurements in the browser. The workbench's **Photo library** indexes source images on its backend, and **Project library** in Flat part stores editable CAD snapshots and print logs in the workbench browser profile and origin. Each has its own storage and export controls. See [workbench data handling](../docs/privacy-security.md).
 
 ### Back up, restore, and hand off measurements
 
@@ -146,7 +224,12 @@ reference-library/
 
 ## Build and test
 
-Reading needs nothing but a browser. To rebuild or test, install Node 20+ and Python 3.10+, then run from this folder:
+Reading needs nothing but a browser. Before rebuilding or testing, follow the
+[dependency and environment setup](BUILD.md#requirements), including the Python
+and Node packages and the browser/font prerequisites for the steps you need.
+The parent repository's `make setup-library` prepares this library's separate
+environment; a standalone copy has its own setup instructions in that guide.
+With that environment active, run from this folder:
 
 ```bash
 make test

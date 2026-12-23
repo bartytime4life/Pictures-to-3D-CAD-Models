@@ -1,6 +1,73 @@
 # Verification record
 
-Checked November 9, 2026 (Revision 7). The machine-readable record is [`verification.json`](verification.json), written by `make verify` (`scripts/record-verification.py`), which refuses to write unless every required check passes.
+Checked November 9, 2026 (Revision 7). The machine-readable record is [`verification.json`](verification.json), written by `make verify` (`scripts/record-verification.py`). The command checks required inputs before writing, then runs a final documentation-agreement check. That final check can fail after the JSON is written; file existence alone is not a successful verification. See the [build and verification instructions](BUILD.md).
+
+Documentation correction, November 12: the browser file count below now matches
+the existing dated receipt. The receipt, check date and release status were not
+regenerated for this correction.
+
+Repository documentation update, November 13: the
+[current review](../docs/validation/documentation-codecell-result.md) links the
+[local acquisition-recovery snapshot](../docs/finite-acquisition-recovery.md).
+That separate synthetic research retains 4/12 original matched target passes
+and 9/12 continuation passes; both earlier full protocols exited 1. The 459 focused tests
+belong to the candidate source, not main or this library. Its first saved-data
+audit also exited 1: 14 comparisons require pre-cast area differences that the
+rounded capture arrays do not preserve. No other inconsistency was reported by
+that audit, within its stated exclusions. These are separate evidence records,
+not a refreshed library verification. The dated release counts, catalog,
+verification.json, generated reader and PDF remain unchanged by this update.
+
+The later local [coupled search](../docs/finite-acquisition-coupled.md) and
+[source-event strategy](../docs/finite-acquisition-events.md) each finish at
+11/12 matched passes, with both earlier full protocols failed. Their
+[results](../docs/validation/finite-acquisition-continuations.md) and
+[saved-only audits](../docs/finite-acquisition-saved-audit.md) retain first
+failures and 28 historical precision unknowns. They do not refresh this
+library's release verification or add a Photos tool.
+
+The [protected-source-bin design](../docs/finite-acquisition-protected.md)
+retains its eight failed first controls. The
+[active-face follow-up](../docs/finite-acquisition-protected-active.md) preserves
+its first expectation failure, passes a separately frozen selected 821 tests
+and 33 subtests, then completes the original 24-case study at 11/12 matched
+passes, exit 1. The later [saved-only physical-rounding diagnostic](../docs/finite-acquisition-physical-rounding.md)
+accepts none of 128 adjacent physical candidates. These
+[source-bound results](../docs/validation/finite-acquisition-physical-rounding.md)
+add no library feature, release verification or physical acceptance.
+
+A separately frozen [inward-margin follow-up](../docs/finite-acquisition-inward-margin.md)
+passes 103 selected controls and all five gates for 128 new adjacent
+corners. Its independent saved-only audit passes 8,030 checks. A later
+[paired literal check](../docs/finite-acquisition-inward-literal.md) exactly
+reproduces the baseline but raises training cost from 0.302031169350812 to
+0.40923713513984694; its candidate is rejected. Target cell 62 reaches code 92,
+while collateral cell 33 changes 106 to 105. The earlier 0/128 census and
+failed 11/12 full recovery remain unchanged. See [the complete negative result](../docs/validation/finite-acquisition-inward-literal.md).
+These studies add no library feature or physical qualification.
+
+The subsequent [observed-defect correction](../docs/finite-acquisition-defect-corrector.md)
+uses one fixed equality-restoration step and one nearest physical tuple. Its
+first actual pair reduces training cost **0.302031169350812 to 0.0** on the
+135 supplied synthetic PNG training samples. Only source 62 changes code
+(93 to 92), with no collateral code change. [Complete paired result](../docs/validation/finite-acquisition-defect-corrector.md).
+That standalone probe did not rerun full recovery. Its result remains
+separate from the later fresh live study below.
+
+The [live restoration controller](../docs/finite-acquisition-restoration-result.md)
+is frozen at research `e677039` and its selected controls pass 1,169 tests
+and 33 subtests (one malformed predecessor node is independently replaced).
+The fresh full 24-case study remains **11/12 matched passes, exit 1**:
+zero image residuals do not meet every geometry target. These results add
+no library feature, Photos tool, generated reader or refreshed release
+verification. [Full result and limitations](../docs/validation/finite-acquisition-restoration-result.md).
+
+The subsequent [same-image diagnostic](../docs/validation/finite-acquisition-codecell-result.md)
+records 168 actual compatible alternatives after 1,417 selected controls and
+33 subtests pass. It leaves the original 11/12 recovery result unchanged and
+adds no library feature or refreshed release verification. Its numerical-model
+ambiguity result is separate from physical-camera or print accuracy.
+
 
 ## What was checked automatically
 
@@ -14,7 +81,7 @@ The checks fall into the three tiers described in handbook section 18. Tiers 1 a
   - The counts in `README.md` and in this file match the data. The revision label matches `library.json`, the handbook, and the changelog.
   - Every relative link in the Markdown files resolves.
   - Every external link in the handbook and research notes is a catalog entry.
-  - Every `cadkit` command is listed in handbook section 23 and in `cadkit/README.md`.
+  - Every `cadkit` command except `version` is listed in handbook section 23, and every command is listed in `cadkit/README.md`.
 - **Worked numbers:** `examples/calculate.py` reproduces every synthetic number in the handbook, and the tests assert that the handbook text states the same values. The values checked are scale and uncertainty, tessellation, calibration proportions, off-plane depth, camera distance, label rounding, coating loss, gear relations, and the stated guard-band acceptance example.
 - **Two implementations:** for the handbook's examples and additional inputs, the browser calculators (`assets/js/cadcalc.js`) agree with `cadkit` to a relative difference of at most 1 × 10⁻¹². The homography fits agree in their matrix, residuals, local scale, and warnings. All 35 route-finder input and goal pairs give identical answers in both languages.
 - **PDF:** 59 pages, with embedded DejaVu fonts, a contents page and outline, numbered pages, all ten figures, and hyperlinks to all 88 catalog URLs. For Revision 4, two consecutive PDF builds, two HTML builds, and two runs of `make dist` were each byte-identical. The PDF was also identical whether built with ReportLab 4.4.9 (the Codex runtime) or 4.5.1 (the `reference-library/.venv` that `make setup-library` creates from `requirements.txt`), and the generated HTML, CSV, Markdown, and figures were identical when rebuilt with that environment's Python. Revision 3 also compared HTML built with `marked` from the Codex runtime against `npm install`; that comparison was not repeated. For the Revision 4 maintenance, the PDF rebuilt with the `.venv` was byte-identical to the committed file, a second HTML and PDF build changed nothing, and two runs of `make dist` gave the same archive. Revision 6 rebuilt the PDF after the library integration. Revision 7 adds the OpenSCAD handoff; no new cross-version reproducibility claim is made.
@@ -36,7 +103,7 @@ The checks fall into the three tiers described in handbook section 18. Tiers 1 a
   - **Navigation:** tabs by mouse and keyboard, deep links to tabs, chapters, and calculators, and a contents list with all 23 chapters.
   - **Toolkit:** all 14 calculators with correct default results, reset, and warnings. Empty, negative, and malformed inputs are reported as errors rather than computed as zero. The route finder's answers and calculator links are checked too.
   - **Catalog:** search, topic, review-depth, and sort filters. The filter state is written to the URL and restored after a reload, including topics containing "&" and searches containing "+".
-  - **Files and figures:** 28 local files resolve, every in-page link has a target, and all figures load.
+  - **Files and figures:** 33 local files resolve in the recorded browser check, every in-page link has a target, and all figures load.
   - **Theme, keyboard, and safety:** the theme persists across reloads, and dark mode applies. `/` focuses the search, while Ctrl+/ does not. Script-like text and malformed escapes in the URL hash are treated as data.
   - **Layout:** no horizontal page overflow at 390 × 844 on any tab, and no JavaScript or console errors at 1440 × 1050.
 - **Test suites:** 180 Python tests. OpenSCAD tests are skipped automatically where it is not installed. 58 Node test groups cover calculator parity, photo validation, portable transfer, and CSV evidence handling. Exact current counts appear in `verification.json`.
